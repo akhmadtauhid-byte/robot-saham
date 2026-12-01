@@ -303,6 +303,10 @@ tr.sel{background:var(--bg)}
     <div id="ringkas" style="margin-bottom:8px"></div>
     <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="gtOn" checked> Gerbang kualitas sinyal: tahan sinyal beli bila backtest lemah, pasar lemah + backtest ragu, atau skor turun tajam (15 poin atau lebih)</label>
     <div class="tblwrap"><table id="wl"></table></div>
+    <details id="nilaiDet" style="margin-top:10px"><summary><b>Latihan: nilai semua saham (layak atau tidak?)</b></summary>
+      <p class="note">Untuk latihan kelas atau saham yang Anda masukkan sendiri. Setiap saham dinilai dengan 10 kriteria yang sama. Klik baris untuk melihat alasan lengkapnya.</p>
+      <div class="tblwrap"><table id="nilaiSemua"></table></div>
+    </details>
   </div>
 
   <div class="card" id="pasarCard" hidden>
@@ -689,6 +693,77 @@ function gerbang(st, K){
   else if (K && K.level === 'lemah' && q.lvl === 'ragu') al.push('pasar lemah dan ' + q.t);
   if (pb.dS != null && pb.dS <= -GATE.drop) al.push('skor turun ' + Math.abs(pb.dS).toFixed(0) + ' poin dari hari sebelumnya (sinyal melemah)');
   return {tahan: al.length > 0, alasan: al};
+}
+
+
+/* ===================== penilaian kelayakan (untuk belajar: "layak atau tidak?") ===================== */
+function nilaiKelayakan(st){
+  const {d, I} = st, n = d.c.length - 1, sc = lastScore(st), cfg = S.cfg;
+  if (!sc || n < 59) return {lvl: 'data', judul: 'DATA BELUM CUKUP', cls: 'warn', items: [], lulus: 0, total: 0, ring: 'Butuh minimal sekitar 60 hari data harian untuk menilai. Tambahkan data yang lebih panjang (idealnya 250 hari).', tanya: []};
+  const K = kondisiPasar(), pl = plan(d, I, cfg), pe = peluang(st), bt = backtest(d, I, cfg), q = kualitasBT(bt), pb = perubahan(st);
+  const th0 = isFinite(cfg.entryTh) ? cfg.entryTh : 25, lemahPasar = !!(K && K.level === 'lemah'), th = lemahPasar ? th0 + 15 : th0;
+  const c = d.c[n], s20 = I.sma20[n], s50 = I.sma50[n], s200 = I.sma200[n], r = I.rsi[n], h = I.hist;
+  const f = (x, k) => (x * 100).toFixed(k == null ? 1 : k).replace('.', ',') + '%';
+  const it = [], add = (t, ok, dt) => it.push({t, ok, d: dt});
+  add('Tren naik (harga di atas SMA20 dan SMA50)', s20 != null && s50 != null ? (c > s20 && c > s50) : null,
+    s50 == null ? 'Data belum cukup untuk SMA50.' : c > s50 && c > s20 ? 'Harga ' + fmtP(c) + ' di atas SMA20 dan SMA50.' : 'Harga ' + fmtP(c) + ' belum di atas kedua rata-rata (SMA50 ' + fmtP(s50) + ').');
+  add('Tren panjang tidak turun (di atas SMA200)', s200 != null ? c > s200 : null, s200 == null ? 'Data kurang dari 200 hari, komponen ini tidak bisa dinilai.' : c > s200 ? 'Harga di atas SMA200.' : 'Harga di bawah SMA200 (' + fmtP(s200) + '): tren jangka panjang masih turun.');
+  add('Skor robot mendukung beli (skor ≥ ' + th + (lemahPasar ? ', sudah naik karena pasar lemah' : '') + ')', sc.total >= th, 'Skor ' + (sc.total >= 0 ? '+' : '') + sc.total.toFixed(0) + ' (' + verdict(sc.total).t + ').');
+  add('Momentum sehat (RSI 40 sampai 70)', r == null ? null : (r >= 40 && r <= 70), r == null ? 'RSI belum tersedia.' : r > 75 ? 'RSI ' + r.toFixed(0) + ': sangat panas, rawan koreksi, jangan mengejar harga.' : r > 70 ? 'RSI ' + r.toFixed(0) + ': agak panas.' : r < 40 ? 'RSI ' + r.toFixed(0) + ': lemah.' : 'RSI ' + r.toFixed(0) + ': sehat.');
+  add('MACD positif dan menguat', h[n] != null && h[n - 1] != null ? (h[n] > 0 && h[n] > h[n - 1]) : null, h[n] == null ? 'MACD belum tersedia.' : h[n] > 0 ? (h[n] > h[n - 1] ? 'Histogram positif dan menguat.' : 'Histogram positif tetapi melemah.') : 'Histogram negatif.');
+  add('Backtest tidak lemah', q.lvl !== 'lemah', q.t + ': ' + q.why + '.');
+  add('Volatilitas wajar (ATR ≤ 4% dari harga)', pl ? pl.atrPct <= 0.04 : null, pl ? 'ATR ' + f(pl.atrPct) + ' dari harga.' : 'ATR belum tersedia.');
+  const adaVol = d.v.some(x => x > 0);
+  add('Cukup likuid (transaksi harian ≥ Rp 1 miliar)', pe && adaVol ? pe.avgVal >= 1e9 : null, pe && adaVol ? 'Rata-rata 20 hari sekitar Rp ' + fmtP(Math.round(pe.avgVal / 1e6)) + ' juta per hari.' : 'Data volume tidak ada, tidak bisa dinilai.');
+  add('Muat dalam modal dan batas risiko (minimal 1 lot)', pl ? pl.lots >= 1 : null, pl ? (pl.lots >= 1 ? pl.lots + ' lot (Rp ' + fmtP(pl.cost) + '); rugi bila stop sekitar Rp ' + fmtP(pl.lossStop) + '.' : (pl.byCash < 1 ? 'Modal belum cukup untuk 1 lot.' : '1 lot sudah melebihi anggaran risiko.')) : 'Rencana belum bisa dihitung.');
+  add('Pasar tidak sedang lemah', K ? K.level !== 'lemah' : null, K ? K.t + '.' : 'Data pasar belum dimuat (buka kartu Kondisi pasar).');
+  const lulus = it.filter(x => x.ok === true).length, total = it.length;
+  let lvl, judul, cls;
+  const panas = r != null && r > 75;
+  if (sc.total <= -25 || (s200 != null && c < s200 && sc.total < 0)) { lvl = 'tidak'; judul = 'TIDAK LAYAK SAAT INI'; cls = 'bad'; }
+  else if (sc.total >= th && q.lvl !== 'lemah' && !panas && (!pe || !adaVol || pe.avgVal >= 1e9) && pl && pl.lots >= 1) { lvl = 'layak'; judul = 'LAYAK DIPERTIMBANGKAN'; cls = 'good'; }
+  else if (sc.total > 0) { lvl = 'pantau'; judul = 'LAYAK DIPANTAU, BELUM WAKTUNYA'; cls = 'warn'; }
+  else { lvl = 'belum'; judul = 'BELUM LAYAK'; cls = 'warn'; }
+  const gagal = it.filter(x => x.ok === false).map(x => x.t.replace(/ \(.*$/, ''));
+  const baik = it.filter(x => x.ok === true).map(x => x.t.replace(/ \(.*$/, ''));
+  let ring = '';
+  if (lvl === 'layak') ring = 'Syarat utama terpenuhi.' + (lemahPasar ? ' Pasar sedang lemah, jadi pertimbangkan membeli bertahap dengan ukuran kecil.' : '') + (gagal.length ? ' Catatan yang masih kurang: ' + gagal.join('; ') + '.' : '');
+  else if (lvl === 'pantau') ring = 'Ada sisi positif (' + (baik.slice(0, 3).join('; ') || 'skor positif') + '), tetapi syarat beli belum lengkap. Yang mengganjal: ' + (gagal.join('; ') || 'belum ada konfirmasi') + '.';
+  else if (lvl === 'belum') ring = 'Sinyalnya masih netral atau lemah. Yang mengganjal: ' + (gagal.join('; ') || 'belum ada konfirmasi') + '. Menunggu adalah keputusan yang sah.';
+  else ring = 'Tren dan skor masih menunjuk ke bawah. Yang mengganjal: ' + (gagal.join('; ') || 'skor negatif') + '. Untuk pemula, saham seperti ini lebih baik dilewati dulu.';
+  const tanya = [];
+  tanya.push('Bila membeli, di harga berapa Anda sudah salah dan harus keluar? (stop robot: ' + (pl ? fmtP(pl.stop) : '–') + ')');
+  tanya.push('Apa yang akan Anda lakukan bila harga turun besok? Tentukan sebelum membeli.');
+  if (lemahPasar) tanya.push('Pasar sedang lemah. Apakah Anda siap menahan kerugian bila pasar terus turun?');
+  if (q.lvl !== 'cukup') tanya.push('Backtest saham ini ' + (q.lvl === 'lemah' ? 'lemah' : 'ragu') + '. Mengapa Anda yakin kali ini berbeda?');
+  return {lvl, judul, cls, items: it, lulus, total, ring, tanya};
+}
+function nilaiHTML(st){
+  const r = nilaiKelayakan(st), demo = st.name.startsWith('DEMO');
+  const rows = r.items.map(x => {
+    const ic = x.ok === true ? '✅' : x.ok === false ? '⚠️' : '❔', lb = x.ok === true ? 'Terpenuhi' : x.ok === false ? 'Belum' : 'Tidak bisa dicek';
+    return `<div style="margin:3px 0"><span aria-hidden="true">${ic}</span> <b>${esc(x.t)}</b> <span class="note" style="margin:0">— ${lb}. ${esc(x.d)}</span></div>`;
+  }).join('');
+  return `<div class="card" id="nilaiCard">
+    <h3>Penilaian: layak atau tidak?</h3>
+    <div class="row" style="align-items:center;gap:10px;margin-bottom:8px"><span class="badge ${r.cls}" style="font-size:14px"><i>${r.cls === 'good' ? '▲' : r.cls === 'bad' ? '▼' : '●'}</i>${r.judul}</span>${r.total ? `<span class="note" style="margin:0"><b>${r.lulus} dari ${r.total}</b> kriteria terpenuhi</span>` : ''}</div>
+    <div class="alertbox ${r.cls}" style="margin:0 0 8px">${esc(r.ring)}</div>
+    ${rows}
+    ${r.tanya.length ? '<details style="margin-top:8px"><summary>Pertanyaan renungan sebelum memutuskan</summary><ul class="warnlist">' + r.tanya.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>' : ''}
+    <p class="note">${demo ? 'Data sintetis, hanya untuk mencoba alat. ' : ''}Penilaian ini memakai aturan tetap dari data harga yang Anda masukkan, untuk latihan belajar. Bukan saran investasi dan bukan jaminan hasil.</p>
+  </div>`;
+}
+function renderNilaiSemua(){
+  const box = $('#nilaiSemua'); if (!box) return;
+  const names = Object.keys(S.stocks).sort(); let K = null; try { K = kondisiPasar(); } catch (e) {}
+  const rows = names.map(k => ({k, st: S.stocks[k]})).map(x => { let r; try { r = nilaiKelayakan(x.st); } catch (e) { r = null; } return {k: x.k, r, sc: lastScore(x.st)}; }).filter(x => x.r);
+  const ord = {layak: 0, pantau: 1, belum: 2, tidak: 3, data: 4};
+  rows.sort((a, b) => ord[a.r.lvl] - ord[b.r.lvl] || (b.sc ? b.sc.total : -999) - (a.sc ? a.sc.total : -999));
+  box.innerHTML = '<thead><tr><th>Saham</th><th class="num">Skor</th><th>Penilaian</th><th class="num">Kriteria</th><th>Yang paling mengganjal</th></tr></thead><tbody>' + rows.map(x => {
+    const g = x.r.items.filter(i => i.ok === false).slice(0, 2).map(i => i.t.replace(/ \(.*$/, '')).join('; ') || '–';
+    return `<tr class="pick" data-n="${esc(x.k)}" tabindex="0"><td><b>${esc(x.k)}</b></td><td class="num">${x.sc ? (x.sc.total >= 0 ? '+' : '') + x.sc.total.toFixed(0) : '–'}</td><td><span class="badge ${x.r.cls}">${x.r.judul}</span></td><td class="num">${x.r.total ? x.r.lulus + '/' + x.r.total : '–'}</td><td class="why">${esc(g)}</td></tr>`;
+  }).join('') + '</tbody>';
+  box.querySelectorAll('tr.pick').forEach(tr => { const go = () => { S.sel = tr.dataset.n; renderAll(); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); }; });
 }
 
 /* ===================== data contoh ===================== */
@@ -1339,6 +1414,7 @@ function renderWatch(){
       <td><button class="seg" data-x="${esc(st.name)}" aria-label="Hapus ${esc(st.name)} dari watchlist">×</button></td></tr>`;
   }
   $('#wl').innerHTML = h + '</tbody>';
+  try { renderNilaiSemua(); } catch (e) {}
   $('#wl').querySelectorAll('tr.pick').forEach(tr => {
     const go = () => { S.sel = tr.dataset.n; renderAll(); };
     tr.onclick = go; tr.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -1440,6 +1516,8 @@ function renderDetail(){
       <div class="alertbox ${v.cls}" id="ringkasBox" style="margin-top:10px">${ringkasan(st, S.pos && S.pos[st.name], d.c[n])}</div>
       ${warns.length ? '<ul class="warnlist">' + warns.map(w => '<li>⚠ ' + esc(w) + '</li>').join('') + '</ul>' : ''}
     </div>
+
+    ${nilaiHTML(st)}
 
     <div class="card live" id="livecard"></div>
 
