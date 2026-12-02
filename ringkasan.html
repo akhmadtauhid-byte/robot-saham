@@ -353,7 +353,7 @@ function render() {
   const c = $('#uMasa'); c.textContent = m.t; c.className = 'chip' + (m.warn ? ' warn' : '');
   const p = $('#pasar');
   if (r.pasar) { p.hidden = false; p.className = 'mkt ' + r.pasar.level; p.textContent = 'Kondisi pasar: ' + r.pasar.teks; } else p.hidden = true;
-  const SYF = x => !syOnly || !!x.sy;
+  const SYF = x => syOnly ? !!x.sy : !x.ex;
   const hit = k => (r[k] || []).filter(x => (!band || x.band === band) && SYF(x)).length;
   $('#nBeli').textContent = hit('beli'); $('#nNaik').textContent = hit('naik'); $('#nJual').textContent = hit('jual');
   const G = r.gainer || null, gt = G ? ['swing', 'harian', 'hindari'].reduce((a, j) => a + (G[j] || []).filter(SYF).length, 0) : 0;
@@ -630,7 +630,7 @@ document.addEventListener('click', async ev => {
 const kurangi = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
 const lerp = (a, b, t) => a + (b - a) * t, ease = t => 1 - Math.pow(1 - t, 3);
 function tickerIsi(r) {
-  const all = [].concat(r.beli || [], r.naik || [], r.jual || []).filter((x, i, a) => a.findIndex(y => y.k === x.k) === i);
+  const all = [].concat(r.beli || [], r.naik || [], r.jual || []).filter(x => syOnly ? !!x.sy : !x.ex).filter((x, i, a) => a.findIndex(y => y.k === x.k) === i);
   const el = $('#tick'); if (!all.length) { el.hidden = true; return; }
   el.hidden = false;
   const h = all.map(x => { const c = x.chg || 0; return '<span><b>' + esc(x.k) + '</b> ' + Math.round(x.harga).toLocaleString('id-ID') + ' <i class="' + (c >= 0 ? 'u' : 'd') + '" style="font-style:normal">' + (c >= 0 ? '▲' : '▼') + ' ' + Math.abs(c).toFixed(1).replace('.', ',') + '%</i></span>'; }).join('');
