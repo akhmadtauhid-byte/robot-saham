@@ -55,6 +55,17 @@ button{font:inherit;cursor:pointer}
 .ind{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .ind span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink2);font-weight:600}
 .ind .ok{background:var(--belibg);color:var(--beli)}.ind .wr{background:var(--warnbg);color:var(--warn)}.ind .bd{background:var(--jualbg);color:var(--jual)}
+.kjb{width:100%;margin:8px 0 0;padding:10px;border:1px solid var(--beli);background:var(--belibg);color:var(--beli);border-radius:10px;font-size:13.5px;font-weight:600}
+.kjp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}
+.kjp h5{margin:14px 0 6px;font-size:13px;color:var(--ink)}.kjp h5:first-child{margin-top:0}
+.kjv{padding:9px 11px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.35}
+.kjv.ok{background:var(--belibg);color:var(--beli)}.kjv.wr{background:var(--warnbg);color:var(--warn)}.kjv.bd{background:var(--jualbg);color:var(--jual)}
+.kjc{list-style:none;padding:0;margin:0;font-size:13px}.kjc li{padding:3px 0 3px 22px;position:relative;color:var(--ink2)}
+.kjc li::before{content:'\2713';position:absolute;left:2px;color:var(--beli);font-weight:700}.kjc li.x::before{content:'!';color:var(--warn)}.kjc li.n::before{content:'\2022';color:var(--muted)}
+.kjt{width:100%;border-collapse:collapse;font-size:13px}.kjt td{padding:5px 0;border-bottom:1px solid var(--line);color:var(--ink2)}.kjt td:last-child{text-align:right;font-weight:600;color:var(--ink)}
+.kjg{width:100%;height:auto;display:block}
+.kjl{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11px;color:var(--muted);margin:4px 0 0}
+.kjl i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 ul.al{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13px}
 .cat{font-size:12px;color:var(--warn);margin-top:4px}
 .kosong{color:var(--muted);text-align:center;padding:22px 0;font-size:14px}
@@ -216,6 +227,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Saat kondisi pasar LEMAH, syarat skor beli dinaikkan 15 poin. Tidak ada saham yang lolos itu wajar, dan menunggu juga keputusan yang sah. Daftar tidak diisi demi terlihat ramai.</p>
         <h4>Tab Top Gainer</h4>
         <p>Berisi saham yang naik hari ini, dipilah menjadi tiga. <b>Swing</b>: naik kuat dengan dukungan volume, cocok ditahan beberapa hari dengan batas rugi dan target. <b>Kandidat besok</b>: naik tajam dengan volume besar, hanya untuk dipantau besok pagi dengan modal kecil dan batas rugi dekat. Datanya harian, jadi ini bukan sinyal masuk dan keluar per menit. <b>Hindari</b>: naik tanpa volume atau nilai transaksinya kecil, ciri saham yang mudah digoreng. <b>Naik tertinggi</b>: saham yang paling tinggi naiknya hari ini tetapi belum lolos syarat, lengkap dengan alasannya. Daftar hanya dari saham di daftar pasar sistem, bukan seluruh bursa.</p>
+        <h4>Kajian rekomendasi beli</h4>
+        <p>Setiap saham di tab <b>Potensi beli</b> otomatis punya tombol <b>Kajian rekomendasi &amp; grafik analisa</b>. Isinya: kesimpulan singkat dibandingkan harga terkini, grafik harga dengan SMA20, SMA50, area masuk, batas rugi, dua target, dan volume; rencana lengkap; alasan lolos; dan hal yang perlu diwaspadai. Bila harga sudah naik jauh dari area masuk, kajian akan mengingatkan agar tidak mengejar.</p>
         <h4>Data yang tampil</h4>
         <p>Sinyal dihitung dari harga <b>penutupan</b> hari bursa terakhir. Harga di kartu bergerak mengikuti data pasar yang tertunda beberapa menit, jadi bisa berbeda dari aplikasi sekuritas Anda. Selalu cek harga di aplikasi sekuritas sebelum bertransaksi.</p>
         <h4>Biaya transaksi</h4>
@@ -427,6 +440,78 @@ function renderRaporGainer(r) {
   }
   return '';
 }
+
+/* Kajian rekomendasi beli + grafik analisa (otomatis untuk setiap saham di tab Potensi beli) */
+const kjBuka = {};
+function idn(v, d) { return v == null || isNaN(v) ? '-' : Number(v).toLocaleString('id-ID', {minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 0 : d}); }
+function kajianGrafik(x) {
+  const k = x.kj, g = k && k.g; if (!g || !g.c || g.c.length < 5) return '';
+  const n = g.c.length, W = 340, H = 216, pl = 6, pr = 76, pt = 10, hP = 160, vT = 174, vH = 34, pw = W - pl - pr;
+  const nilai = g.c.concat(g.a.filter(v => v != null), g.b.filter(v => v != null), [x.stop, x.target, k.t2, x.masuk].filter(v => v > 0));
+  let lo = Math.min.apply(null, nilai), hi = Math.max.apply(null, nilai); const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
+  const X = i => pl + i * pw / (n - 1), Y = v => pt + (hi - v) / (hi - lo) * (hP - pt);
+  const jalur = a => { let d = '', buka = false; a.forEach((v, i) => { if (v == null) { buka = false; return; } d += (buka ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); buka = true; }); return d; };
+  const zona = (a, b, c) => '<rect x="' + pl + '" y="' + Y(Math.max(a, b)).toFixed(1) + '" width="' + pw + '" height="' + Math.max(0, Math.abs(Y(a) - Y(b))).toFixed(1) + '" fill="' + c + '"/>';
+  let svg = '<svg class="kjg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik analisa ' + esc(x.k) + ': harga, SMA20, SMA50, area masuk, batas rugi, target, dan volume">';
+  svg += zona(x.masuk, x.stop, 'rgba(239,68,68,.14)') + zona(x.target, x.masuk, 'rgba(34,197,94,.12)');
+  const gar = [[k.t2, '#16a34a', 'T2', '2 2'], [x.target, '#22c55e', 'T1', '4 3'], [x.masuk, '#e2e8f0', 'Masuk', '1 3'], [x.stop, '#ef4444', 'Stop', '4 3']].filter(l => l[0] > 0);
+  let ly = -99; gar.slice().sort((a, b) => Y(a[0]) - Y(b[0])).forEach(l => {
+    const y = Y(l[0]); svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + l[1] + '" stroke-width="1" stroke-dasharray="' + l[3] + '" opacity=".85"/>';
+    const ty = Math.max(y + 3, ly + 10); ly = ty; svg += '<text x="' + (W - pr + 3) + '" y="' + ty.toFixed(1) + '" font-size="9" fill="' + l[1] + '">' + l[2] + ' ' + idn(l[0]) + '</text>';
+  });
+  svg += '<path d="' + jalur(g.b) + '" fill="none" stroke="#f5b301" stroke-width="1.3" opacity=".9"/><path d="' + jalur(g.a) + '" fill="none" stroke="#38bdf8" stroke-width="1.3" opacity=".95"/>';
+  svg += '<path d="' + jalur(g.c) + '" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(g.c[n - 1]).toFixed(1) + '" r="3.2" fill="#f8fafc"/>';
+  const bw = Math.max(1.5, pw / n * 0.62);
+  g.v.forEach((v, i) => { const h = Math.max(1, Math.min(v, 3) / 3 * vH), naik = i === 0 || g.c[i] >= g.c[i - 1]; svg += '<rect x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + (vT + vH - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + (naik ? 'rgba(34,197,94,.55)' : 'rgba(239,68,68,.55)') + '"/>'; });
+  svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + (vT + vH / 3).toFixed(1) + '" y2="' + (vT + vH / 3).toFixed(1) + '" stroke="#64748b" stroke-width=".6" stroke-dasharray="2 2"/><text x="' + (W - pr + 3) + '" y="' + (vT + vH - 1) + '" font-size="9" fill="#94a3b8">Volume</text></svg>';
+  return svg + '<div class="kjl"><span><i style="background:#f8fafc"></i>Harga ' + n + ' hari</span><span><i style="background:#38bdf8"></i>SMA20</span><span><i style="background:#f5b301"></i>SMA50</span><span>Zona merah: risiko · hijau: potensi untung</span><span>Batang bawah: volume relatif (garis putus = rata-rata)</span></div>';
+}
+function kajianHtml(x) {
+  const k = x.kj; if (!k) return '';
+  const risk = x.masuk - x.stop, now = x.harga, rPct = risk / x.masuk * 100, t1P = (x.target / x.masuk - 1) * 100, t2P = (k.t2 / x.masuk - 1) * 100;
+  const rr1 = risk > 0 ? (x.target - x.masuk) / risk : null, rr2 = risk > 0 ? (k.t2 - x.masuk) / risk : null;
+  const dMasuk = (now / x.masuk - 1) * 100, rrNow = now > x.stop && now < x.target ? (x.target - now) / (now - x.stop) : null;
+  const lemah = data && data.ringkasan && data.ringkasan.pasar && data.ringkasan.pasar.level === 'lemah';
+  let kls = 'ok', teks;
+  if (now <= x.stop) { kls = 'bd'; teks = 'Harga sudah di bawah batas rugi (' + rp(x.stop) + '). Rencana ini tidak berlaku lagi; jangan masuk.'; }
+  else if (now >= x.target) { kls = 'wr'; teks = 'Harga sudah mencapai target awal (' + rp(x.target) + '). Peluang masuk di rencana ini sudah lewat.'; }
+  else if (dMasuk > 3 || (rrNow != null && rrNow < 1.5)) { kls = 'wr'; teks = 'Harga sudah naik ' + idn(dMasuk, 1) + '% dari area masuk, sehingga rasio untung:rugi tinggal sekitar 1:' + idn(rrNow, 1) + '. Menunggu koreksi biasanya lebih baik daripada mengejar.'; }
+  else teks = 'Harga masih dekat area masuk (' + (dMasuk >= 0 ? '+' : '') + idn(dMasuk, 1) + '%), rasio untung:rugi saat ini sekitar 1:' + idn(rrNow, 1) + '. Layak dipantau untuk masuk dengan batas rugi disiplin.';
+  const c = [], w = [];
+  const s20 = k.s20, s50 = k.s50, last = k.g && k.g.c ? k.g.c[k.g.c.length - 1] : x.harga;
+  c.push('Skor teknikal ' + k.sk + ' menembus ambang ' + k.th + (lemah ? ' (ambang sudah dinaikkan karena pasar lemah)' : '') + '.');
+  c.push('Likuid: nilai transaksi rata-rata sekitar Rp ' + idn(k.nv, 1) + ' miliar per hari (syarat minimal Rp 1 miliar).');
+  if (x.rsi != null) (x.rsi >= 50 && x.rsi <= 68 ? c : x.rsi > 68 ? w : w).push('RSI ' + x.rsi + (x.rsi >= 50 && x.rsi <= 68 ? ': momentum sehat, belum panas.' : x.rsi > 68 ? ': mulai panas, rawan koreksi singkat.' : ': momentum masih lemah.'));
+  if (s20 != null && s50 != null) { if (last > s20 && last > s50) c.push('Harga di atas SMA20 (' + rp(s20) + ') dan SMA50 (' + rp(s50) + '): tren naik terjaga.'); else w.push('Harga belum di atas SMA20/SMA50 sekaligus (SMA20 ' + rp(s20) + ', SMA50 ' + rp(s50) + ').'); }
+  const mc = {a: [c, 'MACD positif dan menguat: tenaga naik bertambah.'], b: [w, 'MACD positif tetapi melemah: tenaga naik berkurang.'], c: [w, 'MACD masih negatif walau membaik.'], d: [w, 'MACD negatif dan melemah.']}[x.mc];
+  if (mc) mc[0].push(mc[1]);
+  if (k.vx != null) (k.vx >= 1.2 ? c : w).push(k.vx >= 1.2 ? 'Volume ' + idn(k.vx, 1) + '× rata-rata: ada dukungan pembeli.' : 'Volume hari ini ' + idn(k.vx, 1) + '× rata-rata: dukungan pembeli belum kuat.');
+  (k.why || []).filter(a => !/^(RSI|MACD|volume|tren)/i.test(a)).forEach(a => c.push(a.charAt(0).toUpperCase() + a.slice(1) + '.'));
+  (k.warn || []).forEach(a => w.push(a.charAt(0).toUpperCase() + a.slice(1) + '.'));
+  if (k.hi > 0 && now < k.hi && (k.hi / now - 1) <= 0.03) w.push('Harga dekat tertinggi 20 hari (' + rp(k.hi) + '): bisa jadi hambatan, atau pemicu breakout bila ditembus dengan volume.');
+  if (lemah) w.push('Pasar sedang lemah: sinyal beli lebih sering gagal. Kecilkan ukuran posisi atau tunggu.');
+  w.push('Batas rugi ' + idn(rPct, 1) + '% di bawah area masuk (2× ATR; ATR harian sekitar ' + idn(k.atr, 1) + '% harga).');
+  w.push('Dasar analisis adalah harga penutupan harian. Cek harga berjalan dan berita saham ini sebelum order.');
+  const li = (a, cl) => a.map(t => '<li' + (cl ? ' class="' + cl + '"' : '') + '>' + esc(t) + '</li>').join('');
+  return '<div class="kjv ' + kls + '">' + esc(teks) + '</div>' +
+    '<h5>Grafik analisa</h5>' + (kajianGrafik(x) || '<p class="sub" style="margin:0">Grafik tidak dimuat karena data ringkasan penuh. Angka kajian tetap berlaku.</p>') +
+    '<h5>Rencana</h5><table class="kjt"><tr><td>Area masuk (penutupan)</td><td>' + rp(x.masuk) + '</td></tr><tr><td>Batas rugi</td><td>' + rp(x.stop) + ' (-' + idn(rPct, 1) + '%)</td></tr><tr><td>Target awal</td><td>' + rp(x.target) + ' (+' + idn(t1P, 1) + '%, 1:' + idn(rr1, 1) + ')</td></tr><tr><td>Target kedua</td><td>' + rp(k.t2) + ' (+' + idn(t2P, 1) + '%, 1:' + idn(rr2, 1) + ')</td></tr><tr><td>Harga kini</td><td>' + rp(now) + ' (' + (dMasuk >= 0 ? '+' : '') + idn(dMasuk, 1) + '% dari area masuk)</td></tr></table>' +
+    '<h5>Kenapa masuk daftar beli</h5><ul class="kjc">' + li(c) + '</ul>' +
+    '<h5>Yang perlu diwaspadai</h5><ul class="kjc">' + li(w, 'x') + '</ul>' +
+    '<p class="sub" style="margin:10px 0 0;font-size:11.5px">Kajian ini disusun otomatis dari aturan sistem untuk saham yang masuk Potensi beli. Ini acuan edukasi, bukan perintah beli. Gunakan tombol Hitung lot untuk menentukan jumlah sesuai modal dan batas risiko Anda.</p>';
+}
+function kajianKontrol(x) {
+  if (tab !== 'beli' || !x.kj) return '';
+  const buka = !!kjBuka[x.k];
+  return '<button class="kjb" type="button" data-k="' + esc(x.k) + '">' + (buka ? 'Tutup kajian ▴' : 'Kajian rekomendasi &amp; grafik analisa ▾') + '</button><div class="kjp"' + (buka ? '' : ' hidden') + '>' + (buka ? kajianHtml(x) : '') + '</div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.kjb'); if (!b || !data) return;
+  const x = (data.ringkasan.beli || []).find(v => v.k === b.dataset.k); if (!x) return;
+  const p = b.nextElementSibling; kjBuka[x.k] = !kjBuka[x.k];
+  p.hidden = !kjBuka[x.k]; p.innerHTML = kjBuka[x.k] ? kajianHtml(x) : '';
+  b.innerHTML = kjBuka[x.k] ? 'Tutup kajian ▴' : 'Kajian rekomendasi &amp; grafik analisa ▾';
+});
 function item(x) {
   const chg = x.chg || 0, cls = chg >= 0 ? 'up' : 'dn', bn = {a: '< 1.000', b: '1.000 - 5.000', c: '> 5.000'}[x.band] || '';
   let badge = '';
@@ -438,7 +523,7 @@ function item(x) {
   const alasan = (x.rsi != null || x.mc) ? (x.alasan || []).filter(a => !/^(RSI|MACD)/.test(a)) : (x.alasan || []);
   const al = alasan.length ? '<ul class="al">' + alasan.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>' : '';
   const cat = (x.catatan || []).length ? '<div class="cat">Catatan: ' + esc(x.catatan[0]) + '</div>' : '';
-  return '<div class="item" data-k="' + esc(x.k) + '"><div class="row1"><span><span class="kode">' + esc(x.k) + '</span>' + badge + '<span class="band">' + bn + '</span></span><span class="harga"><span class="hg" data-to="' + x.harga + '" data-from="' + ((x.sp || [])[(x.sp || []).length - 2] || x.harga) + '">' + rp(x.harga) + '</span> <span class="pill ' + cls + '">' + (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%</span></span></div>' + spark(x) + indikator(x) + lv + al + cat + '</div>';
+  return '<div class="item" data-k="' + esc(x.k) + '"><div class="row1"><span><span class="kode">' + esc(x.k) + '</span>' + badge + '<span class="band">' + bn + '</span></span><span class="harga"><span class="hg" data-to="' + x.harga + '" data-from="' + ((x.sp || [])[(x.sp || []).length - 2] || x.harga) + '">' + rp(x.harga) + '</span> <span class="pill ' + cls + '">' + (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%</span></span></div>' + spark(x) + indikator(x) + lv + al + cat + kajianKontrol(x) + '</div>';
 }
 function lengkapi(r) { ['beli', 'naik', 'jual'].forEach(k => (r[k] || []).forEach(x => { if (!x.band) x.band = x.harga < 1000 ? 'a' : x.harga < 5000 ? 'b' : 'c'; })); return r; }
 async function muat() {
@@ -574,6 +659,7 @@ function kartuLive(x, lama) {
   const hg = it.querySelector('.hg'), pil = it.querySelector('.pill'), chg = x.chg || 0;
   if (hg) hitungEl(hg, lama, x.harga);
   if (pil) { pil.className = 'pill ' + (chg >= 0 ? 'up' : 'dn'); pil.textContent = (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%'; }
+  const kp = it.querySelector('.kjp'); if (kp && !kp.hidden && tab === 'beli') kp.innerHTML = kajianHtml(x);
   const sw = it.querySelector('.sw');
   if (sw) { const tmp = document.createElement('div'); tmp.innerHTML = spark(x); const baru = tmp.querySelector('.sw'); if (baru) { const cap = sw.nextElementSibling, capBaru = tmp.querySelector('.sub'); if (cap && cap.classList.contains('sub') && capBaru) cap.innerHTML = capBaru.innerHTML; sw.replaceWith(baru); pindaiGrafik(); } }
 }
