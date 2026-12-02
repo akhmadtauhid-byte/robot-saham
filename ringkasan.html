@@ -470,8 +470,8 @@ $('#fDemo').addEventListener('submit', async ev => {
   ev.preventDefault();
   const b = $('#bDemoKirim'), t0 = b.textContent, e = $('#eDemo'); b.disabled = true; b.textContent = 'Mengirim...'; e.textContent = ''; e.style.color = '';
   try {
-    await api('ajukanDemo', {nama: $('#dNama').value.trim(), email: $('#dEmail').value.trim(), wa: $('#dWa').value.trim(), web: $('#dWeb').value});
-    $('#fDemo').innerHTML = '<p style="margin:0;color:var(--beli);font-weight:600">Permintaan terkirim ✅</p><p class="sub" style="margin-top:6px">Admin akan menghubungi Anda lewat WhatsApp setelah menyetujui. Akses demo berlaku 1 hari.</p>';
+    const jd = await api('ajukanDemo', {nama: $('#dNama').value.trim(), email: $('#dEmail').value.trim(), wa: $('#dWa').value.trim(), web: $('#dWeb').value});
+    $('#fDemo').innerHTML = '<p style="margin:0;color:var(--beli);font-weight:600">' + (jd && jd.sudah ? 'Permintaan Anda sudah masuk ✅' : 'Permintaan terkirim ✅') + '</p><p class="sub" style="margin-top:6px">Admin akan menghubungi Anda lewat WhatsApp setelah menyetujui. Akses demo berlaku 1 hari.</p>';
   } catch (er) { e.textContent = er.message; e.style.color = 'var(--jual)'; b.disabled = false; b.textContent = t0; }
 });
 $('#bAjukan').onclick = async () => {
