@@ -55,6 +55,11 @@ button{font:inherit;cursor:pointer}
 .ind{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .ind span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--ink2);font-weight:600}
 .ind .ok{background:var(--belibg);color:var(--beli)}.ind .wr{background:var(--warnbg);color:var(--warn)}.ind .bd{background:var(--jualbg);color:var(--jual)}
+.sybar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
+.sybtn{padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font-size:13px}
+.sybtn.on{background:#0f766e;border-color:#14b8a6;color:#fff}
+.sybadge{font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(20,184,166,.18);color:#2dd4bf;font-weight:700;margin-left:6px;white-space:nowrap}
+.syinfo{font-size:11.5px;color:var(--muted);flex-basis:100%;margin:0}
 .kjb{width:100%;margin:8px 0 0;padding:10px;border:1px solid var(--beli);background:var(--belibg);color:var(--beli);border-radius:10px;font-size:13.5px;font-weight:600}
 .kjp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}
 .kjp h5{margin:14px 0 6px;font-size:13px;color:var(--ink)}.kjp h5:first-child{margin-top:0}
@@ -200,6 +205,7 @@ details.card[open] summary::after{content:'\2212'}
     <div class="bands" id="bands">
       <button class="bd on" data-b="">Semua harga</button><button class="bd" data-b="a">&lt; 1.000</button><button class="bd" data-b="b">1.000 - 5.000</button><button class="bd" data-b="c">&gt; 5.000</button>
     </div>
+    <div class="sybar" id="sybar" hidden><button class="sybtn" id="bSy" type="button">Syariah saja</button><p class="syinfo" id="syInfo"></p></div>
     <p class="tabinfo" id="tabInfo"></p>
     <div class="card" id="daftar"></div>
     <div class="card kal" id="kal">
@@ -229,6 +235,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Berisi saham yang naik hari ini, dipilah menjadi tiga. <b>Swing</b>: naik kuat dengan dukungan volume, cocok ditahan beberapa hari dengan batas rugi dan target. <b>Kandidat besok</b>: naik tajam dengan volume besar, hanya untuk dipantau besok pagi dengan modal kecil dan batas rugi dekat. Datanya harian, jadi ini bukan sinyal masuk dan keluar per menit. <b>Hindari</b>: naik tanpa volume atau nilai transaksinya kecil, ciri saham yang mudah digoreng. <b>Naik tertinggi</b>: saham yang paling tinggi naiknya hari ini tetapi belum lolos syarat, lengkap dengan alasannya. Daftar hanya dari saham di daftar pasar sistem, bukan seluruh bursa.</p>
         <h4>Kajian rekomendasi beli</h4>
         <p>Setiap saham di tab <b>Potensi beli</b> otomatis punya tombol <b>Kajian rekomendasi &amp; grafik analisa</b>. Isinya: kesimpulan singkat dibandingkan harga terkini, grafik harga dengan SMA20, SMA50, area masuk, batas rugi, dua target, dan volume; rencana lengkap; alasan lolos; dan hal yang perlu diwaspadai. Bila harga sudah naik jauh dari area masuk, kajian akan mengingatkan agar tidak mengejar.</p>
+        <h4>Saham syariah</h4>
+        <p>Saham yang tercantum di <b>Daftar Efek Syariah (DES) OJK</b> diberi label <b>Syariah</b>. Tekan <b>Syariah saja</b> untuk menyaring semua tab, termasuk Top Gainer. DES diperbarui OJK dua kali setahun (efektif 1 Juni dan 1 Desember), jadi status bisa berubah. Sistem hanya memindai saham di daftar pasar, sehingga saham syariah di luar daftar itu tidak muncul. Status dari sistem ini adalah informasi, bukan fatwa; cek ulang di aplikasi sekuritas Anda.</p>
         <h4>Data yang tampil</h4>
         <p>Sinyal dihitung dari harga <b>penutupan</b> hari bursa terakhir. Harga di kartu bergerak mengikuti data pasar yang tertunda beberapa menit, jadi bisa berbeda dari aplikasi sekuritas Anda. Selalu cek harga di aplikasi sekuritas sebelum bertransaksi.</p>
         <h4>Biaya transaksi</h4>
@@ -272,6 +280,8 @@ details.card[open] summary::after{content:'\2212'}
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbwxS4MtHqsiCJ1Y1t-fZBSXSKV5RAagsMy23c5_-LAweuCD9ZgwPIyhTHHPPLyl3Q5-/exec";
 const KUNCI = 'ringkasan_token';
+const KUNCI_SY = 'ringkasan_syariah';
+let syOnly = false; try { syOnly = localStorage.getItem(KUNCI_SY) === '1'; } catch (e) {}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
@@ -343,19 +353,21 @@ function render() {
   const c = $('#uMasa'); c.textContent = m.t; c.className = 'chip' + (m.warn ? ' warn' : '');
   const p = $('#pasar');
   if (r.pasar) { p.hidden = false; p.className = 'mkt ' + r.pasar.level; p.textContent = 'Kondisi pasar: ' + r.pasar.teks; } else p.hidden = true;
-  const hit = k => (r[k] || []).filter(x => !band || x.band === band).length;
+  const SYF = x => !syOnly || !!x.sy;
+  const hit = k => (r[k] || []).filter(x => (!band || x.band === band) && SYF(x)).length;
   $('#nBeli').textContent = hit('beli'); $('#nNaik').textContent = hit('naik'); $('#nJual').textContent = hit('jual');
-  const G = r.gainer || null, gt = G ? ((G.swing || []).length + (G.harian || []).length + (G.hindari || []).length) : 0;
+  const G = r.gainer || null, gt = G ? ['swing', 'harian', 'hindari'].reduce((a, j) => a + (G[j] || []).filter(SYF).length, 0) : 0;
   $('#nGain').textContent = gt;
   const modeG = tab === 'gain';
   $('#subG').hidden = !modeG; $('#bands').hidden = modeG;
   document.querySelectorAll('.sb').forEach(b => b.classList.toggle('on', b.dataset.s === subG));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   document.querySelectorAll('.bd').forEach(b => b.classList.toggle('on', b.dataset.b === band));
-  const arr = modeG ? ((G && G[subG]) || []) : (r[tab] || []).filter(x => !band || x.band === band);
+  const arr = modeG ? ((G && G[subG]) || []).filter(SYF) : (r[tab] || []).filter(x => (!band || x.band === band) && SYF(x));
+  syRender(r);
   const judulKosong = {beli: 'Belum ada saham yang memenuhi syarat potensi beli di kelompok harga ini.', naik: 'Belum ada saham dengan potensi naik yang kuat.', jual: 'Tidak ada saham dengan tanda turun tajam.'};
   judulKosong.gain = {swing: 'Belum ada saham naik yang memenuhi syarat swing hari ini. Lihat "Naik tertinggi" untuk saham yang paling dekat.', harian: 'Belum ada kandidat harian: tidak ada saham likuid yang naik tajam dengan volume besar.', hindari: 'Tidak ada saham naik yang mencurigakan hari ini.', terkuat: 'Belum ada saham likuid yang naik hari ini.'}[subG];
-  $('#daftar').innerHTML = (modeG ? gainHead() : '') + (arr.length ? arr.map(x => item(x)).join('') : '<div class="kosong">' + judulKosong[tab] + '</div>');
+  $('#daftar').innerHTML = (modeG ? gainHead() : '') + (arr.length ? arr.map(x => item(x)).join('') : '<div class="kosong">' + (syOnly ? 'Tidak ada saham syariah di daftar ini hari ini. Matikan filter "Syariah saja" untuk melihat semua saham.' : judulKosong[tab]) + '</div>');
   renderRapor(r.rapor);
   segarRender(r); tabInfoRender(r, arr);
   tambahTombolHitung(arr);
@@ -512,6 +524,14 @@ document.addEventListener('click', e => {
   p.hidden = !kjBuka[x.k]; p.innerHTML = kjBuka[x.k] ? kajianHtml(x) : '';
   b.innerHTML = kjBuka[x.k] ? 'Tutup kajian ▴' : 'Kajian rekomendasi &amp; grafik analisa ▾';
 });
+function syRender(r) {
+  const bar = $('#sybar'); if (!r || !r.sy) { bar.hidden = true; return; }
+  bar.hidden = false; $('#bSy').classList.toggle('on', syOnly); $('#bSy').textContent = syOnly ? 'Syariah saja: aktif' : 'Syariah saja';
+  $('#syInfo').textContent = syOnly
+    ? 'Hanya saham yang tercantum di Daftar Efek Syariah OJK (' + r.sy.p + '): ' + r.sy.d + ' dari ' + r.dipindai + ' saham yang dipindai. Status ditetapkan OJK dan bisa berubah tiap periode, jadi cek ulang di aplikasi sekuritas sebelum membeli.'
+    : 'Label "Syariah" mengikuti Daftar Efek Syariah OJK ' + r.sy.p + '. Aktifkan tombol ini untuk menampilkan saham syariah saja.';
+}
+$('#bSy').onclick = () => { syOnly = !syOnly; try { localStorage.setItem(KUNCI_SY, syOnly ? '1' : '0'); } catch (e) {} render(); };
 function item(x) {
   const chg = x.chg || 0, cls = chg >= 0 ? 'up' : 'dn', bn = {a: '< 1.000', b: '1.000 - 5.000', c: '> 5.000'}[x.band] || '';
   let badge = '';
@@ -523,7 +543,7 @@ function item(x) {
   const alasan = (x.rsi != null || x.mc) ? (x.alasan || []).filter(a => !/^(RSI|MACD)/.test(a)) : (x.alasan || []);
   const al = alasan.length ? '<ul class="al">' + alasan.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>' : '';
   const cat = (x.catatan || []).length ? '<div class="cat">Catatan: ' + esc(x.catatan[0]) + '</div>' : '';
-  return '<div class="item" data-k="' + esc(x.k) + '"><div class="row1"><span><span class="kode">' + esc(x.k) + '</span>' + badge + '<span class="band">' + bn + '</span></span><span class="harga"><span class="hg" data-to="' + x.harga + '" data-from="' + ((x.sp || [])[(x.sp || []).length - 2] || x.harga) + '">' + rp(x.harga) + '</span> <span class="pill ' + cls + '">' + (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%</span></span></div>' + spark(x) + indikator(x) + lv + al + cat + kajianKontrol(x) + '</div>';
+  return '<div class="item" data-k="' + esc(x.k) + '"><div class="row1"><span><span class="kode">' + esc(x.k) + '</span>' + badge + '<span class="band">' + bn + '</span>' + (x.sy ? '<span class="sybadge">Syariah</span>' : '') + '</span><span class="harga"><span class="hg" data-to="' + x.harga + '" data-from="' + ((x.sp || [])[(x.sp || []).length - 2] || x.harga) + '">' + rp(x.harga) + '</span> <span class="pill ' + cls + '">' + (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%</span></span></div>' + spark(x) + indikator(x) + lv + al + cat + kajianKontrol(x) + '</div>';
 }
 function lengkapi(r) { ['beli', 'naik', 'jual'].forEach(k => (r[k] || []).forEach(x => { if (!x.band) x.band = x.harga < 1000 ? 'a' : x.harga < 5000 ? 'b' : 'c'; })); return r; }
 async function muat() {
