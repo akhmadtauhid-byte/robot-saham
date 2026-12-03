@@ -232,7 +232,11 @@ details.card[open] summary::after{content:'\2212'}
           <label>Jumlah lot<input id="pLot" type="text" inputmode="numeric" placeholder="mis. 5"></label>
           <label>Batas rugi (opsional)<input id="pStop" type="text" inputmode="numeric" placeholder="otomatis bila kosong"></label>
         </div>
-        <label>Target jual (opsional)<input id="pTp" type="text" inputmode="numeric" placeholder="otomatis bila kosong"></label>
+        <div class="g2">
+          <label>Target jual (opsional)<input id="pTp" type="text" inputmode="numeric" placeholder="otomatis bila kosong"></label>
+          <label>Tanggal beli<input id="pTgl" type="date"></label>
+        </div>
+        <p class="mini">Tanpa batas rugi, robot menghitungnya sendiri lalu menaikkannya otomatis saat harga naik (tidak pernah turun). Tanggal beli dipakai untuk melacak harga puncak sejak Anda membeli.</p>
         <button class="btn" id="bPos" type="button">Simpan posisi</button>
         <p class="err" id="ePos"></p>
       </div>
@@ -258,7 +262,7 @@ details.card[open] summary::after{content:'\2212'}
         <h4>Potensi beli, naik, dan jual</h4>
         <p><b>Potensi beli</b>: saham yang lolos aturan paling ketat (tren, skor, likuiditas, RSI tidak jenuh) dan punya rencana stop dan target. <b>Potensi naik</b>: tren naik terbentuk tetapi belum memenuhi semua syarat beli, jadi sekadar dipantau. <b>Potensi jual</b>: ada tanda melemah atau turun tajam; bagi pemilik saham itu, saatnya evaluasi.</p>
         <h4>Posisi saya</h4>
-        <p>Isi kode, harga beli, dan jumlah lot saham yang sudah Anda beli. Robot menilai ulang tiap hari: <b>Tahan</b> bila tren masih sehat; <b>Tahan, naikkan stop</b> bila sudah untung dan batas rugi layak dinaikkan; <b>Jual sebagian</b> atau <b>Amankan untung</b> bila mendekati target; <b>Jual</b> bila stop tertembus atau sinyal keluar muncul. Untung/rugi sudah dihitung setelah biaya beli dan jual. Ini saran teknikal dari harga penutupan, bukan perintah.</p>
+        <p>Isi kode, harga beli, dan jumlah lot saham yang sudah Anda beli. Robot menilai ulang tiap hari: <b>Tahan</b> bila tren masih sehat; <b>Tahan, naikkan stop</b> bila sudah untung dan batas rugi layak dinaikkan; <b>Waspada, amankan sebagian</b> bila posisi masih untung tetapi mulai melemah (untung sudah susut jauh dari puncak, harga menutup di bawah rata-rata 20 hari, turun tajam dengan volume besar, atau skor merosot): jual separuh dan pasang stop di atas harga beli. Stop otomatis hanya naik, tidak pernah turun, dan bila harga menyentuhnya robot menyarankan <b>Jual</b> untuk mengunci untung. <b>Jual sebagian</b> atau <b>Amankan untung</b> bila target tercapai; <b>Jual</b> bila stop tertembus atau sinyal keluar muncul. Untung/rugi sudah dihitung setelah biaya beli dan jual. Ini saran teknikal dari harga penutupan, bukan perintah.</p>
         <h4>Kuat, biasa, pantau</h4>
         <p>Label menunjukkan seberapa jauh saham melewati syarat. "Kuat" berarti skornya jelas di atas batas.</p>
         <h4>Area masuk, batas rugi, target awal</h4>
@@ -412,7 +416,7 @@ function render() {
   $('#stamp').textContent = 'Data penutupan: ' + (r.tgl || '-') + ' · dipindai ' + r.dipindai + ' saham · diperbarui ' + tglIndo(data.diperbarui) + ' WIB';
 }
 let POS = null, posMuatSedang = false;
-const VONIS = {'JUAL': 'bad', 'JUAL SEBAGIAN': 'warn', 'AMANKAN UNTUNG': 'warn', 'TAHAN, NAIKKAN STOP': 'good', 'TAHAN': 'good'};
+const VONIS = {'WASPADA, AMANKAN SEBAGIAN': 'warn', 'JUAL': 'bad', 'JUAL SEBAGIAN': 'warn', 'AMANKAN UNTUNG': 'warn', 'TAHAN, NAIKKAN STOP': 'good', 'TAHAN': 'good'};
 function posTampil() {
   const on = tab === 'pos';
   $('#posBox').hidden = !on; $('#daftar').hidden = on;
@@ -441,12 +445,15 @@ function posKartu(x) {
     '<p class="pal">' + (x.tanpaData ? 'Data harga ' + esc(x.k) + ' belum tersedia di server. Coba lagi setelah data pasar diperbarui.' : 'Data belum cukup untuk menilai saham ini.') + '</p>' + posAksi(x) + '</div>';
   const un = k.net >= 0;
   const lvl = k.naikStop ? 'Stop ' + rp(k.stop) + ' &rarr; ' + rp(k.stopBaru) : 'Stop ' + (k.stop ? rp(k.stop) : '-');
+  const puncak = k.puncak > 0 ? '<div>Puncak sejak beli' + (k.tglBeli ? ' (' + esc(k.tglBeli) + ')' : '') + '<b>' + rp(k.puncak) + '</b></div>' : '';
+  const wsp = (k.waspada || []).length ? '<ul class="pcek">' + k.waspada.map(w => '<li class="n">' + esc(w) + '</li>').join('') + '</ul>' : '';
+  const oto = k.naikStop ? '<p class="pal"><b>Stop otomatis naik ke ' + rp(k.stopBaru) + '.</b> Pasang atau ubah stop di aplikasi broker Anda ke angka ini.</p>' : '';
   const jual = k.lotJual ? 'Jual ' + k.lotJual + ' lot &asymp; ' + (k.nettoJual >= 0 ? '+' : '-') + rp(Math.abs(k.nettoJual)) : '';
   return '<div class="pitem" data-k="' + esc(x.k) + '">' + head + '<span class="pvonis ' + (VONIS[k.aksi] || 'mute') + '">' + esc(k.aksi) + '</span></div>' +
     '<p class="pal">' + esc(k.alasan) + '</p>' +
     '<div class="pgrid"><div>Harga terakhir<b>' + rp(x.harga) + '</b></div><div>Harga beli<b>' + rp(k.e) + ' &middot; ' + k.lots + ' lot</b></div>' +
-    '<div class="' + (un ? 'up' : 'dn') + '">Untung/rugi bersih<b>' + (un ? '+' : '-') + rp(Math.abs(k.net)) + ' (' + (un ? '+' : '') + persen(k.pctNet * 100) + ')</b></div><div>Batas rugi<b>' + lvl + '</b></div></div>' +
-    (jual ? '<p class="pal">' + jual + '</p>' : '') +
+    '<div class="' + (un ? 'up' : 'dn') + '">Untung/rugi bersih<b>' + (un ? '+' : '-') + rp(Math.abs(k.net)) + ' (' + (un ? '+' : '') + persen(k.pctNet * 100) + ')</b></div><div>Batas rugi<b>' + lvl + '</b></div>' + puncak + '</div>' + oto +
+    (jual ? '<p class="pal">' + jual + '</p>' : '') + wsp +
     '<ul class="pcek">' + (k.cek || []).map(c => '<li class="' + (c.ok ? 'y' : 'n') + '">' + esc(c.t) + (c.d ? ' <span style="color:var(--muted)">(' + esc(c.d) + ')</span>' : '') + '</li>').join('') + '</ul>' +
     posAksi(x) + '</div>';
 }
@@ -456,16 +463,16 @@ async function posSimpan() {
   const b = $('#bPos'), kode = $('#pKode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!kode || !angkaIn($('#pE').value) || !angkaIn($('#pLot').value)) { $('#ePos').textContent = 'Isi kode saham, harga beli, dan jumlah lot.'; return; }
   b.disabled = true; $('#ePos').textContent = 'Menyimpan dan mengambil data ' + kode + '...';
-  const ok = await posMuat('posisiSimpan', {kode: kode, e: Number(angkaIn($('#pE').value)), lots: Number(angkaIn($('#pLot').value)), stop: Number(angkaIn($('#pStop').value)) || 0, tp: Number(angkaIn($('#pTp').value)) || 0});
+  const ok = await posMuat('posisiSimpan', {kode: kode, e: Number(angkaIn($('#pE').value)), lots: Number(angkaIn($('#pLot').value)), stop: Number(angkaIn($('#pStop').value)) || 0, tp: Number(angkaIn($('#pTp').value)) || 0, tgl: $('#pTgl').value || ''});
   b.disabled = false;
-  if (ok && !$('#ePos').textContent) ['#pKode', '#pE', '#pLot', '#pStop', '#pTp'].forEach(q => $(q).value = '');
+  if (ok && !$('#ePos').textContent) ['#pKode', '#pE', '#pLot', '#pStop', '#pTp', '#pTgl'].forEach(q => $(q).value = '');
 }
 $('#bPos').addEventListener('click', posSimpan);
 $('#posList').addEventListener('click', async e => {
   const b = e.target.closest('button[data-pa]'); if (!b) return;
   const k = b.dataset.k, x = POS && POS.posisi.find(y => y.k === k); if (!x) return;
   if (b.dataset.pa === 'edit') {
-    $('#pKode').value = x.k; $('#pE').value = x.e; $('#pLot').value = x.lots; $('#pStop').value = x.stop || ''; $('#pTp').value = x.tp || '';
+    $('#pKode').value = x.k; $('#pE').value = x.e; $('#pLot').value = x.lots; $('#pStop').value = x.stop || ''; $('#pTp').value = x.tp || ''; $('#pTgl').value = x.tgl || '';
     $('#pKode').scrollIntoView({behavior: 'smooth', block: 'center'}); $('#ePos').textContent = 'Ubah angka lalu tekan Simpan posisi.';
   } else if (confirm('Hapus posisi ' + k + ' dari daftar? Lakukan ini bila saham sudah Anda jual.')) {
     b.disabled = true; await posMuat('posisiHapus', {kode: k});
