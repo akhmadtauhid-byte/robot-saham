@@ -61,6 +61,19 @@ button{font:inherit;cursor:pointer}
 .sybadge{font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(20,184,166,.18);color:#2dd4bf;font-weight:700;margin-left:6px;white-space:nowrap}
 .syinfo{font-size:11.5px;color:var(--muted);flex-basis:100%;margin:0}
 .sbn{display:block;font-size:14px;font-weight:700;margin-top:1px;color:var(--ink)}.sb.on .sbn{color:var(--warn)}
+.tab[data-t=pos]{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.tabs.t5 .tab{font-size:11px;padding:10px 2px}.tabs.t5 .tab b{font-size:19px}
+.pform{margin:0 0 4px}.pform .g2{margin-bottom:0}.pform .mini{font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.5}
+.pitem{border-top:1px solid var(--line);padding:14px 0 6px}.pitem:first-child{border-top:0}
+.phd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pvonis{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pvonis.good{background:var(--belibg);color:var(--beli)}.pvonis.warn{background:var(--warnbg);color:var(--warn)}.pvonis.bad{background:var(--jualbg);color:var(--jual)}.pvonis.mute{background:rgba(255,255,255,.08);color:var(--ink2)}
+.pal{font-size:13.5px;color:var(--ink2);margin:8px 0;line-height:1.5}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.pgrid div{background:rgba(255,255,255,.05);border-radius:10px;padding:7px 10px;font-size:11.5px;color:var(--muted)}.pgrid b{display:block;font-size:14px;color:var(--ink);margin-top:1px}
+.pgrid .up b{color:var(--beli)}.pgrid .dn b{color:var(--jual)}
+.pcek{list-style:none;margin:6px 0;padding:0;font-size:12.5px;color:var(--ink2)}.pcek li{padding:3px 0}.pcek .y::before{content:'\2713 ';color:var(--beli);font-weight:700}.pcek .n::before{content:'\2717 ';color:var(--jual);font-weight:700}
+.pact{display:flex;gap:8px;margin:8px 0}.pact button{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink2);font-size:13px}.pact .hp{color:var(--jual);border-color:var(--jual)}
+.pnote{font-size:11.5px;color:var(--muted);line-height:1.5;margin:10px 0 0}
 .kjb{width:100%;margin:8px 0 0;padding:10px;border:1px solid var(--beli);background:var(--belibg);color:var(--beli);border-radius:10px;font-size:13.5px;font-weight:600}
 .kjp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}
 .kjp h5{margin:14px 0 6px;font-size:13px;color:var(--ink)}.kjp h5:first-child{margin-top:0}
@@ -194,11 +207,12 @@ details.card[open] summary::after{content:'\2212'}
     <div class="tick" id="tick" hidden><div class="trk" id="trk"></div></div>
     <div class="livebar" id="liveBar" hidden><span class="dt"></span><span id="liveTx"></span></div>
     <div class="fresh" id="segar" hidden></div>
-    <div class="tabs" id="tabs">
+    <div class="tabs t5" id="tabs">
       <button class="tab on" data-t="beli">Potensi beli<b id="nBeli">0</b></button>
       <button class="tab" data-t="naik">Potensi naik<b id="nNaik">0</b></button>
       <button class="tab" data-t="jual">Potensi jual<b id="nJual">0</b></button>
       <button class="tab" data-t="gain">Top Gainer<b id="nGain">0</b></button>
+      <button class="tab" data-t="pos">Posisi saya<b id="nPos">-</b></button>
     </div>
     <div class="sub2" id="subG" hidden>
       <button class="sb on" data-s="swing">Swing</button><button class="sb" data-s="harian">Kandidat besok</button><button class="sb" data-s="hindari">Hindari</button><button class="sb" data-s="terkuat">Naik tertinggi</button>
@@ -208,6 +222,23 @@ details.card[open] summary::after{content:'\2212'}
     </div>
     <div class="sybar" id="sybar" hidden><button class="sybtn" id="bSy" type="button">Syariah saja</button><p class="syinfo" id="syInfo"></p></div>
     <p class="tabinfo" id="tabInfo"></p>
+    <div class="card" id="posBox" hidden>
+      <b>Posisi saya: masih tahan atau sudah waktunya jual?</b>
+      <p class="sub" style="margin:4px 0 10px">Catat saham yang sudah Anda beli. Robot menilai ulang setiap hari dan memberi saran: tahan, naikkan stop, jual sebagian, amankan untung, atau jual.</p>
+      <div class="pform">
+        <div class="g2">
+          <label>Kode saham<input id="pKode" type="text" maxlength="6" autocapitalize="characters" placeholder="mis. ANTM"></label>
+          <label>Harga beli<input id="pE" type="text" inputmode="numeric" placeholder="mis. 1560"></label>
+          <label>Jumlah lot<input id="pLot" type="text" inputmode="numeric" placeholder="mis. 5"></label>
+          <label>Batas rugi (opsional)<input id="pStop" type="text" inputmode="numeric" placeholder="otomatis bila kosong"></label>
+        </div>
+        <label>Target jual (opsional)<input id="pTp" type="text" inputmode="numeric" placeholder="otomatis bila kosong"></label>
+        <button class="btn" id="bPos" type="button">Simpan posisi</button>
+        <p class="err" id="ePos"></p>
+      </div>
+      <div id="posList"></div>
+      <p class="pnote">Penilaian memakai harga penutupan terakhir dan aturan teknikal, bukan jaminan. Keputusan jual atau tahan tetap pada Anda. Data posisi hanya tersimpan untuk akun Anda.</p>
+    </div>
     <div class="card" id="daftar"></div>
     <div class="card kal" id="kal">
       <b>Kalkulator posisi: beli berapa lot?</b>
@@ -226,6 +257,8 @@ details.card[open] summary::after{content:'\2212'}
       <div class="pd">
         <h4>Potensi beli, naik, dan jual</h4>
         <p><b>Potensi beli</b>: saham yang lolos aturan paling ketat (tren, skor, likuiditas, RSI tidak jenuh) dan punya rencana stop dan target. <b>Potensi naik</b>: tren naik terbentuk tetapi belum memenuhi semua syarat beli, jadi sekadar dipantau. <b>Potensi jual</b>: ada tanda melemah atau turun tajam; bagi pemilik saham itu, saatnya evaluasi.</p>
+        <h4>Posisi saya</h4>
+        <p>Isi kode, harga beli, dan jumlah lot saham yang sudah Anda beli. Robot menilai ulang tiap hari: <b>Tahan</b> bila tren masih sehat; <b>Tahan, naikkan stop</b> bila sudah untung dan batas rugi layak dinaikkan; <b>Jual sebagian</b> atau <b>Amankan untung</b> bila mendekati target; <b>Jual</b> bila stop tertembus atau sinyal keluar muncul. Untung/rugi sudah dihitung setelah biaya beli dan jual. Ini saran teknikal dari harga penutupan, bukan perintah.</p>
         <h4>Kuat, biasa, pantau</h4>
         <p>Label menunjukkan seberapa jauh saham melewati syarat. "Kuat" berarti skornya jelas di atas batas.</p>
         <h4>Area masuk, batas rugi, target awal</h4>
@@ -302,7 +335,7 @@ async function api(aksi, body) {
   return j;
 }
 function keluarLokal(pesan) {
-  token = ''; data = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
+  token = ''; data = null; POS = null; try { localStorage.removeItem(KUNCI); } catch (e) {}
   $('#vIsi').hidden = true; $('#vMasuk').hidden = false; $('#eMasuk').textContent = pesan || ''; $('#eIsi').textContent = '';
 }
 function masa(a) {
@@ -375,8 +408,69 @@ function render() {
   segarRender(r); tabInfoRender(r, arr);
   tambahTombolHitung(arr);
   tickerIsi(r); setTimeout(animasi, 30); if (!data._liveTarik) { data._liveTarik = 1; setTimeout(tarikLive, 1200); }
+  posTampil();
   $('#stamp').textContent = 'Data penutupan: ' + (r.tgl || '-') + ' · dipindai ' + r.dipindai + ' saham · diperbarui ' + tglIndo(data.diperbarui) + ' WIB';
 }
+let POS = null, posMuatSedang = false;
+const VONIS = {'JUAL': 'bad', 'JUAL SEBAGIAN': 'warn', 'AMANKAN UNTUNG': 'warn', 'TAHAN, NAIKKAN STOP': 'good', 'TAHAN': 'good'};
+function posTampil() {
+  const on = tab === 'pos';
+  $('#posBox').hidden = !on; $('#daftar').hidden = on;
+  if (!on) return;
+  $('#subG').hidden = true; $('#bands').hidden = true; $('#sybar').hidden = true; $('#tabInfo').textContent = '';
+  if (!POS && !posMuatSedang) posMuat();
+  posIsi();
+}
+async function posMuat(aksi, body) {
+  posMuatSedang = true;
+  try { const j = await api(aksi || 'posisiSaya', body); POS = j; $('#ePos').textContent = ''; }
+  catch (e) { $('#ePos').textContent = e.message; }
+  posMuatSedang = false; posIsi(); return !!POS;
+}
+function posIsi() {
+  const el = $('#posList'); if (!el) return;
+  if (!POS) { el.innerHTML = '<div class="kosong">' + (posMuatSedang ? 'Memuat posisi...' : 'Posisi belum bisa dimuat.') + '</div>'; return; }
+  $('#nPos').textContent = POS.posisi.length;
+  if (!POS.posisi.length) { el.innerHTML = '<div class="kosong">Belum ada posisi. Isi formulir di atas untuk saham yang sudah Anda beli (maksimal ' + POS.maks + ' saham).</div>'; return; }
+  el.innerHTML = POS.posisi.map(posKartu).join('');
+}
+function posKartu(x) {
+  const k = x.kep;
+  const head = '<div class="phd"><span><span class="kode">' + esc(x.k) + '</span></span>';
+  if (!k) return '<div class="pitem" data-k="' + esc(x.k) + '">' + head + '<span class="pvonis mute">' + (x.tanpaData ? 'data belum ada' : 'belum bisa dinilai') + '</span></div>' +
+    '<p class="pal">' + (x.tanpaData ? 'Data harga ' + esc(x.k) + ' belum tersedia di server. Coba lagi setelah data pasar diperbarui.' : 'Data belum cukup untuk menilai saham ini.') + '</p>' + posAksi(x) + '</div>';
+  const un = k.net >= 0;
+  const lvl = k.naikStop ? 'Stop ' + rp(k.stop) + ' &rarr; ' + rp(k.stopBaru) : 'Stop ' + (k.stop ? rp(k.stop) : '-');
+  const jual = k.lotJual ? 'Jual ' + k.lotJual + ' lot &asymp; ' + (k.nettoJual >= 0 ? '+' : '-') + rp(Math.abs(k.nettoJual)) : '';
+  return '<div class="pitem" data-k="' + esc(x.k) + '">' + head + '<span class="pvonis ' + (VONIS[k.aksi] || 'mute') + '">' + esc(k.aksi) + '</span></div>' +
+    '<p class="pal">' + esc(k.alasan) + '</p>' +
+    '<div class="pgrid"><div>Harga terakhir<b>' + rp(x.harga) + '</b></div><div>Harga beli<b>' + rp(k.e) + ' &middot; ' + k.lots + ' lot</b></div>' +
+    '<div class="' + (un ? 'up' : 'dn') + '">Untung/rugi bersih<b>' + (un ? '+' : '-') + rp(Math.abs(k.net)) + ' (' + (un ? '+' : '') + persen(k.pctNet * 100) + ')</b></div><div>Batas rugi<b>' + lvl + '</b></div></div>' +
+    (jual ? '<p class="pal">' + jual + '</p>' : '') +
+    '<ul class="pcek">' + (k.cek || []).map(c => '<li class="' + (c.ok ? 'y' : 'n') + '">' + esc(c.t) + (c.d ? ' <span style="color:var(--muted)">(' + esc(c.d) + ')</span>' : '') + '</li>').join('') + '</ul>' +
+    posAksi(x) + '</div>';
+}
+function posAksi(x) { return '<div class="pact"><button type="button" data-pa="edit" data-k="' + esc(x.k) + '">Ubah</button><button type="button" class="hp" data-pa="hapus" data-k="' + esc(x.k) + '">Hapus (sudah dijual)</button></div>'; }
+function angkaIn(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+async function posSimpan() {
+  const b = $('#bPos'), kode = $('#pKode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!kode || !angkaIn($('#pE').value) || !angkaIn($('#pLot').value)) { $('#ePos').textContent = 'Isi kode saham, harga beli, dan jumlah lot.'; return; }
+  b.disabled = true; $('#ePos').textContent = 'Menyimpan dan mengambil data ' + kode + '...';
+  const ok = await posMuat('posisiSimpan', {kode: kode, e: Number(angkaIn($('#pE').value)), lots: Number(angkaIn($('#pLot').value)), stop: Number(angkaIn($('#pStop').value)) || 0, tp: Number(angkaIn($('#pTp').value)) || 0});
+  b.disabled = false;
+  if (ok && !$('#ePos').textContent) ['#pKode', '#pE', '#pLot', '#pStop', '#pTp'].forEach(q => $(q).value = '');
+}
+$('#bPos').addEventListener('click', posSimpan);
+$('#posList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-pa]'); if (!b) return;
+  const k = b.dataset.k, x = POS && POS.posisi.find(y => y.k === k); if (!x) return;
+  if (b.dataset.pa === 'edit') {
+    $('#pKode').value = x.k; $('#pE').value = x.e; $('#pLot').value = x.lots; $('#pStop').value = x.stop || ''; $('#pTp').value = x.tp || '';
+    $('#pKode').scrollIntoView({behavior: 'smooth', block: 'center'}); $('#ePos').textContent = 'Ubah angka lalu tekan Simpan posisi.';
+  } else if (confirm('Hapus posisi ' + k + ' dari daftar? Lakukan ini bila saham sudah Anda jual.')) {
+    b.disabled = true; await posMuat('posisiHapus', {kode: k});
+  }
+});
 function persen(x) { return x == null ? '-' : x.toLocaleString('id-ID', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%'; }
 function bertanda(x, dg) { return x == null ? '-' : (x > 0 ? '+' : '') + x.toLocaleString('id-ID', {minimumFractionDigits: dg, maximumFractionDigits: dg}); }
 function renderRapor(r) {
