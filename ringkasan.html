@@ -457,7 +457,7 @@ function posIsi() {
   const el = $('#posList'); if (!el) return;
   if (!POS) { $('#posRing').innerHTML = ''; el.innerHTML = '<div class="kosong">' + (posMuatSedang ? 'Memuat posisi...' : 'Posisi belum bisa dimuat.') + '</div>'; return; }
   $('#nPos').textContent = POS.posisi.length;
-  $('#posRing').innerHTML = posRingHtml();
+  $('#posRing').innerHTML = posRingHtml(); kalHitung();
   if (!POS.posisi.length) { el.innerHTML = '<div class="kosong">Belum ada posisi. Isi formulir di atas untuk saham yang sudah Anda beli (maksimal ' + POS.maks + ' saham).</div>'; return; }
   el.innerHTML = POS.posisi.map(posKartu).join('');
 }
@@ -1010,18 +1010,21 @@ function kalHitung() {
   if (risk > 5) { out.innerHTML = '<span style="color:var(--jual)">Risiko di atas 5% per transaksi terlalu besar. Mulailah dari 1 sampai 2%.</span>'; return; }
   if (!(e > 0) || !(st > 0)) { out.textContent = 'Isi harga masuk dan batas rugi, atau tekan "Hitung lot" pada kartu saham di tab Potensi beli.'; return; }
   if (st >= e) { out.innerHTML = '<span style="color:var(--jual)">Batas rugi harus di bawah harga masuk.</span>'; return; }
-  const faktor = $('#kKecil').checked ? 0.5 : 1, uangRisiko = modal * risk / 100 * faktor, rugiLot = (e - st) * 100;
+  let R = null; try { if (POS && POS.posisi.length) R = posRingkas(); } catch (x) {}
+  const faktor = $('#kKecil').checked ? 0.5 : 1, jatahDasar = modal * risk / 100 * faktor, rugiLot = (e - st) * 100;
+  const uangRisiko = R ? Math.min(jatahDasar, R.sisaRisiko) : jatahDasar, sisaModal = R ? R.sisaModal : modal;
+  const infoPos = R ? '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Sudah memperhitungkan ' + R.n + ' posisi tersimpan: sisa modal Rp ' + ribu(R.sisaModal) + ', sisa jatah risiko Rp ' + ribu(R.sisaRisiko) + '.</div>' : '';
   let lot = Math.floor(uangRisiko / rugiLot), terbatas = false;
-  const maksModal = Math.floor(modal / (e * 100));
+  const maksModal = Math.floor(sisaModal / (e * 100));
   if (lot > maksModal) { lot = maksModal; terbatas = true; }
   if (lot < 1) {
-    out.innerHTML = maksModal < 1 ? '<span style="color:var(--jual)">Modal belum cukup untuk 1 lot (butuh sekitar Rp ' + ribu(e * 100) + ').</span>'
-      : '<span style="color:var(--warn)">1 lot sudah melebihi batas risiko Anda: rugi bila kena stop sekitar Rp ' + ribu(rugiLot) + ' (batas Rp ' + ribu(uangRisiko) + '). Lewati saham ini, atau naikkan modal atau risiko dengan hati-hati.</span>';
+    out.innerHTML = infoPos + (maksModal < 1 ? '<span style="color:var(--jual)">Modal belum cukup untuk 1 lot (butuh sekitar Rp ' + ribu(e * 100) + ').</span>'
+      : '<span style="color:var(--warn)">1 lot sudah melebihi batas risiko Anda: rugi bila kena stop sekitar Rp ' + ribu(rugiLot) + ' (batas Rp ' + ribu(uangRisiko) + '). Lewati saham ini, atau naikkan modal atau risiko dengan hati-hati.</span>');
     return;
   }
   const nilai = lot * 100 * e, rugi = lot * rugiLot, fee = nilai * 0.0015 + (nilai - rugi) * 0.0025, rugiBersih = rugi + fee;
   const target = e + 2 * (e - st), untung = lot * 100 * (target - e), feeT = nilai * 0.0015 + lot * 100 * target * 0.0025, untungBersih = untung - feeT;
-  out.innerHTML = '<div class="big">' + lot + ' lot <span style="font-size:13px;font-weight:600;color:var(--ink2)">(' + (lot * 100) + ' lembar)</span></div>' +
+  out.innerHTML = infoPos + '<div class="big">' + lot + ' lot <span style="font-size:13px;font-weight:600;color:var(--ink2)">(' + (lot * 100) + ' lembar)</span></div>' +
     'Nilai beli sekitar <b>Rp ' + ribu(nilai) + '</b> (' + Math.round(nilai / modal * 100) + '% dari modal)' + (terbatas ? ', dibatasi oleh modal' : '') + '.<br>' +
     'Bila kena batas rugi: rugi sekitar <b style="color:var(--jual)">Rp ' + ribu(rugiBersih) + '</b> (' + (rugiBersih / modal * 100).toFixed(1).replace('.', ',') + '% dari modal, sudah termasuk fee).<br>' +
     'Bila mencapai target 2× risiko (Rp ' + ribu(target) + '): untung sekitar <b class="ok">Rp ' + ribu(untungBersih) + '</b> setelah fee.<br>' +
