@@ -74,6 +74,13 @@ button{font:inherit;cursor:pointer}
 .pcek{list-style:none;margin:6px 0;padding:0;font-size:12.5px;color:var(--ink2)}.pcek li{padding:3px 0}.pcek .y::before{content:'\2713 ';color:var(--beli);font-weight:700}.pcek .n::before{content:'\2717 ';color:var(--jual);font-weight:700}
 .pact{display:flex;gap:8px;margin:8px 0}.pact button{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink2);font-size:13px}.pact .hp{color:var(--jual);border-color:var(--jual)}
 .pwarn{background:var(--warnbg);border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.55;color:var(--ink2)}.pwarn b{color:var(--warn)}
+.mdbar{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin:0 0 10px}.mdbar .syinfo{flex:1 1 100%;margin:0}
+.lotsaran{margin:8px 0 2px;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.5}.lotsaran.ok{background:var(--belibg);color:var(--ink2)}.lotsaran.no{background:var(--warnbg);color:var(--ink2)}.lotsaran.mute{color:var(--muted);padding:2px 0}
+.pring{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;margin:0 0 6px;font-size:12.5px;line-height:1.55;color:var(--ink2)}.pring b{color:var(--ink)}
+.pring .wr{color:var(--warn);margin-top:4px}.phint{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 0;min-height:0}.phint.wr{color:var(--warn)}
+.pjual{background:rgba(255,255,255,.05);border-radius:12px;padding:10px;margin:8px 0}
+.rap{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}.rap h5{margin:0 0 6px;font-size:14px}
+.rapv{font-size:13px;line-height:1.55;color:var(--ink2);margin:8px 0}.rapr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line);color:var(--ink2)}.rapr b.up{color:var(--beli)}.rapr b.dn{color:var(--jual)}
 .pnote{font-size:11.5px;color:var(--muted);line-height:1.5;margin:10px 0 0}
 .kjb{width:100%;margin:8px 0 0;padding:10px;border:1px solid var(--beli);background:var(--belibg);color:var(--beli);border-radius:10px;font-size:13.5px;font-weight:600}
 .kjp{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.2)}
@@ -221,6 +228,7 @@ details.card[open] summary::after{content:'\2212'}
     <div class="bands" id="bands">
       <button class="bd on" data-b="">Semua harga</button><button class="bd" data-b="a">&lt; 1.000</button><button class="bd" data-b="b">1.000 - 5.000</button><button class="bd" data-b="c">&gt; 5.000</button>
     </div>
+    <div class="mdbar" id="mdbar" hidden><button class="sybtn" id="bMd" type="button">Terjangkau modal saja</button><p class="syinfo" id="mdInfo"></p></div>
     <div class="sybar" id="sybar" hidden><button class="sybtn" id="bSy" type="button">Syariah saja</button><p class="syinfo" id="syInfo"></p></div>
     <p class="tabinfo" id="tabInfo"></p>
     <div class="card" id="posBox" hidden>
@@ -239,9 +247,12 @@ details.card[open] summary::after{content:'\2212'}
         </div>
         <p class="mini">Tanpa batas rugi, robot menghitungnya sendiri lalu menaikkannya otomatis saat harga naik (tidak pernah turun). Tanggal beli dipakai untuk melacak harga puncak sejak Anda membeli.</p>
         <button class="btn" id="bPos" type="button">Simpan posisi</button>
+        <p class="phint" id="pHint"></p>
         <p class="err" id="ePos"></p>
       </div>
+      <div class="pring" id="posRing"></div>
       <div id="posList"></div>
+      <div class="rap" id="posRap"></div>
       <p class="pnote">Penilaian memakai harga penutupan terakhir dan aturan teknikal, bukan jaminan. Keputusan jual atau tahan tetap pada Anda. Data posisi hanya tersimpan untuk akun Anda.</p>
     </div>
     <div class="card" id="daftar"></div>
@@ -264,6 +275,10 @@ details.card[open] summary::after{content:'\2212'}
         <p><b>Potensi beli</b>: saham yang lolos aturan paling ketat (tren, skor, likuiditas, RSI tidak jenuh) dan punya rencana stop dan target. <b>Potensi naik</b>: tren naik terbentuk tetapi belum memenuhi semua syarat beli, jadi sekadar dipantau. <b>Potensi jual</b>: ada tanda melemah atau turun tajam; bagi pemilik saham itu, saatnya evaluasi.</p>
         <h4>Posisi saya</h4>
         <p>Isi kode, harga beli, dan jumlah lot saham yang sudah Anda beli. Robot menilai ulang tiap hari: <b>Tahan</b> bila tren masih sehat; <b>Tahan, naikkan stop</b> bila sudah untung dan batas rugi layak dinaikkan; <b>Waspada, amankan sebagian</b> bila posisi masih untung tetapi mulai melemah (untung sudah susut jauh dari puncak, harga menutup di bawah rata-rata 20 hari, turun tajam dengan volume besar, atau skor merosot): jual separuh dan pasang stop di atas harga beli. Stop otomatis hanya naik, tidak pernah turun, dan bila harga menyentuhnya robot menyarankan <b>Jual</b> untuk mengunci untung. <b>Jual sebagian</b> atau <b>Amankan untung</b> bila target tercapai; <b>Jual</b> bila stop tertembus atau sinyal keluar muncul. Untung/rugi sudah dihitung setelah biaya beli dan jual. Ini saran teknikal dari harga penutupan, bukan perintah.</p>
+        <h4>Saran lot, filter modal, dan batas risiko</h4>
+        <p>Isi modal dan risiko per transaksi di Kalkulator posisi (bagian bawah). Tiap kartu Potensi beli lalu menampilkan saran jumlah lot dari modal, jarak ke stop, dan sisa jatah risiko Anda. Tombol <b>Terjangkau modal saja</b> menyembunyikan kartu yang belum bisa dibeli minimal 1 lot. Tab Posisi saya menjumlahkan modal terpakai dan risiko terbuka semua posisi, dengan batas risiko total sekitar tiga kali risiko per transaksi (minimal 6% modal) dan anjuran maksimal 3 saham untuk modal sampai Rp20 juta. Angkanya acuan disiplin, bukan jaminan.</p>
+        <h4>Rapor saya</h4>
+        <p>Saat saham sudah Anda jual, tekan <b>Sudah dijual</b> pada kartu posisi, isi harga dan tanggal jual. Hasilnya dihitung bersih setelah biaya, lalu masuk ke rapor: tingkat menang, rata-rata untung dan rugi, faktor untung, dan kurva hasil. Rapor baru bermakna setelah sedikitnya 20 sampai 30 transaksi.</p>
         <h4>Split dan suspensi</h4>
         <p>Bila saham di Posisi saya tiba-tiba berubah harga karena pemecahan saham, atau datanya berhenti karena diduga disuspensi, kartu menampilkan kotak peringatan beserta langkah yang disarankan. Untuk dugaan split atau data tidak wajar, penilaian dijeda supaya Anda tidak menerima saran jual palsu. Ini deteksi otomatis dari data harga, jadi pastikan lewat pengumuman BEI atau aplikasi broker Anda.</p>
         <h4>Kuat, biasa, pantau</h4>
@@ -406,7 +421,9 @@ function render() {
   document.querySelectorAll('.sb').forEach(b => b.classList.toggle('on', b.dataset.s === subG));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   document.querySelectorAll('.bd').forEach(b => b.classList.toggle('on', b.dataset.b === band));
-  const arr = modeG ? ((G && G[subG]) || []).filter(SYF) : (r[tab] || []).filter(x => (!band || x.band === band) && SYF(x));
+  let arr = modeG ? ((G && G[subG]) || []).filter(SYF) : (r[tab] || []).filter(x => (!band || x.band === band) && SYF(x));
+  if (mdOnly && tab === 'beli') arr = arr.filter(x => { const l = lotSaran(x); return !l || l.lot >= 1; });
+  mdRender();
   syRender(r);
   const judulKosong = {beli: 'Belum ada saham yang memenuhi syarat potensi beli di kelompok harga ini.', naik: 'Belum ada saham dengan potensi naik yang kuat.', jual: 'Tidak ada saham dengan tanda turun tajam.'};
   judulKosong.gain = {swing: 'Belum ada saham naik yang memenuhi syarat swing hari ini. Lihat "Naik tertinggi" untuk saham yang paling dekat.', harian: 'Belum ada kandidat harian: tidak ada saham likuid yang naik tajam dengan volume besar.', hindari: 'Tidak ada saham naik yang mencurigakan hari ini.', terkuat: 'Belum ada saham likuid yang naik hari ini.'}[subG];
@@ -423,6 +440,7 @@ const VONIS = {'WASPADA, AMANKAN SEBAGIAN': 'warn', 'JUAL': 'bad', 'JUAL SEBAGIA
 function posTampil() {
   if (!POS && !posMuatSedang && data && !data._posTarik) { data._posTarik = 1; posMuat(); }   // muat jumlah posisi sejak awal
   const on = tab === 'pos';
+  if (on && !RAP && !rapSedang) rapMuat();
   $('#posBox').hidden = !on; $('#daftar').hidden = on;
   if (!on) return;
   $('#subG').hidden = true; $('#bands').hidden = true; $('#sybar').hidden = true; $('#tabInfo').textContent = '';
@@ -431,14 +449,15 @@ function posTampil() {
 }
 async function posMuat(aksi, body) {
   posMuatSedang = true;
-  try { const j = await api(aksi || 'posisiSaya', body); POS = j; $('#ePos').textContent = ''; }
+  try { const j = await api(aksi || 'posisiSaya', body); POS = j; if (j.rapor) RAP = j.rapor; $('#ePos').textContent = ''; }
   catch (e) { $('#ePos').textContent = e.message; }
   posMuatSedang = false; posIsi(); return !!POS;
 }
 function posIsi() {
   const el = $('#posList'); if (!el) return;
-  if (!POS) { el.innerHTML = '<div class="kosong">' + (posMuatSedang ? 'Memuat posisi...' : 'Posisi belum bisa dimuat.') + '</div>'; return; }
+  if (!POS) { $('#posRing').innerHTML = ''; el.innerHTML = '<div class="kosong">' + (posMuatSedang ? 'Memuat posisi...' : 'Posisi belum bisa dimuat.') + '</div>'; return; }
   $('#nPos').textContent = POS.posisi.length;
+  $('#posRing').innerHTML = posRingHtml();
   if (!POS.posisi.length) { el.innerHTML = '<div class="kosong">Belum ada posisi. Isi formulir di atas untuk saham yang sudah Anda beli (maksimal ' + POS.maks + ' saham).</div>'; return; }
   el.innerHTML = POS.posisi.map(posKartu).join('');
 }
@@ -462,7 +481,7 @@ function posKartu(x) {
     '<ul class="pcek">' + (k.cek || []).map(c => '<li class="' + (c.ok ? 'y' : 'n') + '">' + esc(c.t) + (c.d ? ' <span style="color:var(--muted)">(' + esc(c.d) + ')</span>' : '') + '</li>').join('') + '</ul>' +
     posAksi(x) + '</div>';
 }
-function posAksi(x) { return '<div class="pact"><button type="button" data-pa="edit" data-k="' + esc(x.k) + '">Ubah</button><button type="button" class="hp" data-pa="hapus" data-k="' + esc(x.k) + '">Hapus (sudah dijual)</button></div>'; }
+function posAksi(x) { return '<div class="pact"><button type="button" data-pa="edit" data-k="' + esc(x.k) + '">Ubah</button><button type="button" class="hp" data-pa="jual" data-k="' + esc(x.k) + '">Sudah dijual</button><button type="button" data-pa="hapus" data-k="' + esc(x.k) + '">Hapus</button></div>'; }
 function angkaIn(v) { return String(v || '').replace(/[^0-9]/g, ''); }
 async function posSimpan() {
   const b = $('#bPos'), kode = $('#pKode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -479,10 +498,122 @@ $('#posList').addEventListener('click', async e => {
   if (b.dataset.pa === 'edit') {
     $('#pKode').value = x.k; $('#pE').value = x.e; $('#pLot').value = x.lots; $('#pStop').value = x.stop || ''; $('#pTp').value = x.tp || ''; $('#pTgl').value = x.tglBeli || '';
     $('#pKode').scrollIntoView({behavior: 'smooth', block: 'center'}); $('#ePos').textContent = 'Ubah angka lalu tekan Simpan posisi.';
-  } else if (confirm('Hapus posisi ' + k + ' dari daftar? Lakukan ini bila saham sudah Anda jual.')) {
+  } else if (b.dataset.pa === 'jual') {
+    const kar = b.closest('.pitem'), ada = kar.querySelector('.pjual');
+    if (ada) { ada.remove(); return; }
+    const h = Math.round((x.kep && x.kep.price) || x.harga || 0) || '';
+    kar.insertAdjacentHTML('beforeend', '<div class="pjual"><div class="g2"><label>Harga jual<input class="pjH" type="text" inputmode="numeric" value="' + esc(h) + '"></label><label>Tanggal jual<input class="pjT" type="date" value="' + hariIniIso() + '" max="' + hariIniIso() + '"></label></div><div class="pact"><button type="button" data-pa="catat" data-k="' + esc(k) + '">Catat penjualan</button><button type="button" data-pa="batal" data-k="' + esc(k) + '">Batal</button></div><p class="err pjE"></p></div>');
+  } else if (b.dataset.pa === 'batal') {
+    b.closest('.pjual').remove();
+  } else if (b.dataset.pa === 'catat') {
+    const bl = b.closest('.pjual'), jual = Number(angkaIn(bl.querySelector('.pjH').value)), tgl = bl.querySelector('.pjT').value;
+    if (!jual) { bl.querySelector('.pjE').textContent = 'Isi harga jual dengan angka.'; return; }
+    b.disabled = true;
+    const ok = await posMuat('posisiTutup', {kode: k, jual: jual, tgl: tgl});
+    if (!ok || $('#ePos').textContent) { b.disabled = false; const m = $('#ePos').textContent; if (bl.isConnected) bl.querySelector('.pjE').textContent = m; return; }
+    const d = POS.dicatat; if (d) { $('#ePos').textContent = ''; $('#pHint').className = 'phint'; $('#pHint').textContent = 'Tercatat: ' + d.k + ' ' + (d.net >= 0 ? 'untung' : 'rugi') + ' bersih ' + rp(Math.abs(d.net)) + ' (' + (d.pct >= 0 ? '+' : '') + idn(d.pct, 2) + '%) setelah biaya. Masuk ke Rapor saya.'; }
+    rapIsi();
+  } else if (confirm('Hapus posisi ' + k + ' tanpa mencatat hasil penjualan? Bila saham sudah dijual, pakai tombol "Sudah dijual" supaya masuk rapor.')) {
     b.disabled = true; await posMuat('posisiHapus', {kode: k});
   }
 });
+const KUNCI_MD = 'ringkasan_modal'; let mdOnly = false; try { mdOnly = localStorage.getItem(KUNCI_MD) === '1'; } catch (e) {}
+let RAP = null, rapSedang = false;
+function hariIniIso() { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
+function modalRisk() { const c = angka($('#kModal').value), r = desimal($('#kRisk').value); return {cap: c > 0 ? c : 0, risk: r > 0 ? r : 2}; }
+function posKontribusi(x) {
+  const k = x.kep; let stop = k ? (k.stopBaru || k.stop) : x.stop, perk = false;
+  if (!stop) { stop = x.e * 0.92; perk = true; }
+  return {modal: x.e * x.lots * 100, risiko: Math.max(0, x.e - stop) * x.lots * 100, perk: perk};
+}
+function posRingkas(kecuali) {
+  const mr = modalRisk(), list = (POS ? POS.posisi : []).filter(x => x.k !== kecuali);
+  let modal = 0, risiko = 0, perk = false;
+  list.forEach(x => { const c = posKontribusi(x); modal += c.modal; risiko += c.risiko; if (c.perk) perk = true; });
+  const batasTotal = mr.cap ? mr.cap * Math.max(6, mr.risk * 3) / 100 : 0, maksPos = mr.cap <= 20e6 ? 3 : mr.cap <= 50e6 ? 5 : 8;
+  return {cap: mr.cap, risk: mr.risk, modal: modal, risiko: risiko, perk: perk, batasTotal: batasTotal, sisaRisiko: Math.max(0, batasTotal - risiko), sisaModal: Math.max(0, mr.cap - modal), n: list.length, maksPos: maksPos};
+}
+function lotSaran(x) {
+  const R = posRingkas(); if (!R.cap) return null;
+  const rps = (x.masuk - x.stop) * 100; if (!(rps > 0) || !(x.masuk > 0)) return null;
+  const perTrans = R.cap * R.risk / 100, jatah = Math.min(perTrans, R.sisaRisiko);
+  const byRisk = Math.floor(jatah / rps), byModal = Math.floor(R.sisaModal / (x.masuk * 100)), lot = Math.max(0, Math.min(byRisk, byModal));
+  let alasan = '';
+  if (lot < 1) alasan = byModal < 1 ? 'Satu lot (' + rp(x.masuk * 100) + ') melebihi sisa modal ' + rp(R.sisaModal) + '.' : 'Satu lot berisiko ' + rp(rps) + ' sampai stop, melebihi jatah risiko ' + rp(jatah) + (jatah < perTrans ? ' (sisa batas risiko portofolio)' : '') + '.';
+  return {lot: lot, nilai: lot * x.masuk * 100, risiko: lot * rps, alasan: alasan, penuh: R.n >= R.maksPos, n: R.n, maksPos: R.maksPos, cap: R.cap};
+}
+function lotLine(x) {
+  const l = lotSaran(x);
+  if (l === null) return modalRisk().cap ? '' : '<div class="lotsaran mute">Isi modal di Kalkulator posisi (bagian bawah) untuk melihat saran jumlah lot sesuai modal Anda.</div>';
+  const pen = l.penuh ? ' Anda sudah memegang ' + l.n + ' saham (anjuran maksimal ' + l.maksPos + ' untuk modal ini).' : '';
+  if (l.lot < 1) return '<div class="lotsaran no"><b>Belum terjangkau.</b> ' + esc(l.alasan) + pen + '</div>';
+  return '<div class="lotsaran ok">Untuk modal Anda: <b>' + l.lot + ' lot</b> &asymp; ' + rp(l.nilai) + ' (' + idn(l.nilai / l.cap * 100, 1) + '% modal), risiko sampai stop ' + rp(l.risiko) + '.' + pen + '</div>';
+}
+function mdRender() {
+  const bar = $('#mdbar'); bar.hidden = tab !== 'beli'; if (bar.hidden) return;
+  const mr = modalRisk(); $('#bMd').classList.toggle('on', mdOnly); $('#bMd').textContent = mdOnly ? 'Terjangkau modal: aktif' : 'Terjangkau modal saja';
+  $('#mdInfo').textContent = !mr.cap ? 'Isi modal di Kalkulator posisi (bagian bawah halaman) supaya tiap kartu menampilkan saran lot dan filter ini bekerja.'
+    : mdOnly ? 'Hanya saham yang bisa dibeli sedikitnya 1 lot dengan modal ' + rp(mr.cap) + ', risiko ' + idn(mr.risk, 1) + '% per transaksi, dan sisa jatah risiko Anda. Hanya kartu yang tampil di ringkasan yang disaring.'
+    : 'Saran lot di tiap kartu dihitung dari modal ' + rp(mr.cap) + ' dan risiko ' + idn(mr.risk, 1) + '% per transaksi. Aktifkan tombol ini untuk menyembunyikan yang belum terjangkau.';
+}
+$('#bMd').onclick = () => { mdOnly = !mdOnly; try { localStorage.setItem(KUNCI_MD, mdOnly ? '1' : '0'); } catch (e) {} render(); };
+['kModal', 'kRisk'].forEach(i => $('#' + i).addEventListener('input', () => { if (!data) return; mdRender(); if (tab === 'pos') { posIsi(); pHint(); } else if (tab === 'beli') render(); }));
+function posRingHtml() {
+  const R = posRingkas();
+  if (!R.cap) return 'Isi <b>modal</b> di Kalkulator posisi (bagian bawah halaman) untuk melihat batas risiko portofolio Anda.';
+  const w = [];
+  if (R.modal > R.cap) w.push('Nilai posisi melebihi modal yang Anda isi.');
+  if (R.risiko > R.batasTotal) w.push('Risiko terbuka melewati batas ' + rp(R.batasTotal) + '. Hindari menambah posisi baru dan pertimbangkan menaikkan stop atau mengurangi lot.');
+  if (R.n > R.maksPos) w.push('Anda memegang ' + R.n + ' saham. Untuk modal ini disarankan maksimal ' + R.maksPos + ' supaya tidak terlalu menyebar.');
+  return '<b>Portofolio Anda</b><br>Modal terpakai <b>' + rp(R.modal) + '</b> (' + idn(R.modal / R.cap * 100, 0) + '% dari ' + rp(R.cap) + ') &middot; Risiko terbuka sampai stop <b>' + rp(R.risiko) + '</b> (' + idn(R.risiko / R.cap * 100, 1) + '% dari modal, batas ' + idn(R.batasTotal / R.cap * 100, 0) + '%) &middot; Posisi <b>' + R.n + '</b> (anjuran maks ' + R.maksPos + ')' +
+    (R.perk ? '<br><span style="color:var(--muted)">Saham tanpa stop dihitung berisiko 8% di bawah harga beli (perkiraan).</span>' : '') + w.map(t => '<div class="wr">&#9888; ' + esc(t) + '</div>').join('');
+}
+function pHint() {
+  const el = $('#pHint'); if (!el) return; el.className = 'phint';
+  const e = Number(angkaIn($('#pE').value)), lots = Number(angkaIn($('#pLot').value)), kode = $('#pKode').value.trim().toUpperCase();
+  if (!e || !lots) { if (!el.dataset.keep) el.textContent = ''; return; }
+  const mr = modalRisk(); if (!mr.cap) { el.textContent = ''; return; }
+  const R = posRingkas(kode), stopIn = Number(angkaIn($('#pStop').value)) || 0, stop = stopIn || e * 0.92;
+  const nilai = e * lots * 100, ris = Math.max(0, e - stop) * lots * 100, totRis = R.risiko + ris, totMod = R.modal + nilai;
+  const w = [];
+  if (totMod > R.cap) w.push('nilai total posisi melebihi modal');
+  if (totRis > R.batasTotal) w.push('total risiko melewati batas portofolio');
+  const baru = !(POS && POS.posisi.some(y => y.k === kode));
+  if (baru && R.n + 1 > R.maksPos) w.push('jumlah saham melebihi anjuran ' + R.maksPos);
+  el.textContent = 'Posisi ini ' + rp(nilai) + ' (' + idn(nilai / R.cap * 100, 0) + '% modal), risiko sampai stop ' + rp(ris) + (stopIn ? '' : ' (perkiraan, stop 8% di bawah harga beli)') + '. Total risiko menjadi ' + idn(totRis / R.cap * 100, 1) + '% modal (batas ' + idn(R.batasTotal / R.cap * 100, 0) + '%).' + (w.length ? ' Perhatian: ' + w.join('; ') + '.' : '');
+  if (w.length) el.className = 'phint wr';
+}
+['pKode', 'pE', 'pLot', 'pStop'].forEach(i => $('#' + i).addEventListener('input', pHint));
+async function rapMuat() {
+  rapSedang = true;
+  try { const j = await api('raporSaya'); RAP = j; } catch (e) { RAP = null; $('#posRap').innerHTML = '<div class="kosong">Rapor belum bisa dimuat: ' + esc(e.message) + '</div>'; }
+  rapSedang = false; if (RAP) rapIsi();
+}
+function rapSpark(k) {
+  if (!k || k.length < 2) return '';
+  const W = 300, H = 56, mn = Math.min(0, ...k), mx = Math.max(0, ...k), sp = (mx - mn) || 1;
+  const pts = k.map((v, i) => (i / (k.length - 1) * (W - 8) + 4).toFixed(1) + ',' + (H - 4 - (v - mn) / sp * (H - 8)).toFixed(1)).join(' ');
+  const y0 = (H - 4 - (0 - mn) / sp * (H - 8)).toFixed(1), akhir = k[k.length - 1];
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="56" role="img" aria-label="Kurva hasil kumulatif"><line x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '" stroke="#64748b" stroke-dasharray="3 3" stroke-width="1"/><polyline points="' + pts + '" fill="none" stroke="' + (akhir >= 0 ? '#22c55e' : '#ef4444') + '" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+function rapIsi() {
+  const el = $('#posRap'); if (!el) return;
+  if (!RAP) { el.innerHTML = ''; return; }
+  const s = RAP.stat;
+  if (!s.n) { el.innerHTML = '<h5>Rapor saya</h5><div class="kosong">Belum ada transaksi tercatat. Setelah menjual saham, tekan <b>Sudah dijual</b> pada kartu posisi supaya hasilnya masuk rapor.</div>'; return; }
+  const sg = v => (v >= 0 ? '+' : '-') + rp(Math.abs(v)), kls = v => v >= 0 ? 'up' : 'dn';
+  let v;
+  if (s.n < 10) v = 'Baru ' + s.n + ' transaksi, terlalu sedikit untuk menyimpulkan apa pun. Kumpulkan sedikitnya 20 sampai 30 transaksi dulu.';
+  else if (s.ekspektasi > 0) v = 'Rata-rata setiap transaksi menghasilkan ' + sg(s.ekspektasi) + ' setelah biaya. ' + (s.winRate < 45 ? 'Tingkat menang rendah tetapi untung rata-rata lebih besar dari rugi: pola ini sehat selama stop dipatuhi.' : 'Pertahankan disiplin stop dan ukuran lot.');
+  else v = 'Rata-rata setiap transaksi merugi ' + sg(s.ekspektasi) + ' setelah biaya. ' + (Math.abs(s.rataKalah) > s.rataMenang ? 'Rata-rata rugi lebih besar dari rata-rata untung: potong rugi lebih cepat dan biarkan untung berjalan.' : s.winRate < 40 ? 'Tingkat menang rendah: pilih sinyal lebih selektif dan patuhi saran robot.' : 'Periksa biaya dan seringnya bertransaksi.');
+  const baris = (RAP.riwayat || []).slice(0, 8).map(x => '<div class="rapr"><span><b>' + esc(x.k) + '</b> ' + esc(x.tglBeli.slice(5)) + ' &rarr; ' + esc(x.tglJual.slice(5)) + '</span><b class="' + kls(x.net) + '">' + sg(x.net) + ' (' + (x.pct >= 0 ? '+' : '') + idn(x.pct, 1) + '%)</b></div>').join('');
+  el.innerHTML = '<h5>Rapor saya</h5>' + rapSpark(s.kurva) +
+    '<div class="pgrid"><div>Transaksi<b>' + s.n + '</b></div><div class="' + kls(s.total) + '">Total bersih<b>' + sg(s.total) + '</b></div>' +
+    '<div>Tingkat menang<b>' + idn(s.winRate, 0) + '% (' + s.menang + ' menang, ' + s.kalah + ' kalah)</b></div><div class="' + kls(s.ekspektasi) + '">Rata-rata per transaksi<b>' + sg(s.ekspektasi) + '</b></div>' +
+    '<div class="up">Rata-rata untung<b>' + (s.menang ? sg(s.rataMenang) + ' (+' + idn(s.pctMenang, 1) + '%)' : '-') + '</b></div><div class="dn">Rata-rata rugi<b>' + (s.kalah ? sg(s.rataKalah) + ' (' + idn(s.pctKalah, 1) + '%)' : '-') + '</b></div>' +
+    '<div>Faktor untung<b>' + (s.faktorUntung == null ? '-' : idn(s.faktorUntung, 2)) + '</b></div><div>Penurunan terbesar<b>' + rp(s.maksTurun) + '</b></div></div>' +
+    '<p class="rapv">' + esc(v) + ' Faktor untung di atas 1 berarti total untung lebih besar dari total rugi. Biaya jual-beli sudah dihitung.</p>' + baris;
+}
 function persen(x) { return x == null ? '-' : x.toLocaleString('id-ID', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%'; }
 function bertanda(x, dg) { return x == null ? '-' : (x > 0 ? '+' : '') + x.toLocaleString('id-ID', {minimumFractionDigits: dg, maximumFractionDigits: dg}); }
 function renderRapor(r) {
@@ -651,7 +782,7 @@ function item(x) {
   if (tab === 'beli' || (tab === 'gain' && x.masuk)) lv = '<div class="lv"><div class="m">Area masuk<b>' + rp(x.masuk) + '</b></div><div class="s">Batas rugi<b>' + rp(x.stop) + '</b></div><div class="t">Target awal<b>' + rp(x.target) + '</b></div></div>';
   const alasan = (x.rsi != null || x.mc) ? (x.alasan || []).filter(a => !/^(RSI|MACD)/.test(a)) : (x.alasan || []);
   const al = alasan.length ? '<ul class="al">' + alasan.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul>' : '';
-  const cat = (x.catatan || []).length ? '<div class="cat">Catatan: ' + esc(x.catatan[0]) + '</div>' : '';
+  const cat = (x.catatan || []).length ? '<div class="cat">Catatan: ' + esc(x.catatan[0]) + '</div>' : '' + (tab === 'beli' ? lotLine(x) : '');
   return '<div class="item" data-k="' + esc(x.k) + '"><div class="row1"><span><span class="kode">' + esc(x.k) + '</span>' + badge + '<span class="band">' + bn + '</span>' + (x.sy ? '<span class="sybadge">Syariah</span>' : '') + '</span><span class="harga"><span class="hg" data-to="' + x.harga + '" data-from="' + ((x.sp || [])[(x.sp || []).length - 2] || x.harga) + '">' + rp(x.harga) + '</span> <span class="pill ' + cls + '">' + (chg >= 0 ? '+' : '') + String(chg).replace('.', ',') + '%</span></span></div>' + spark(x) + indikator(x) + lv + al + cat + kajianKontrol(x) + '</div>';
 }
 function lengkapi(r) { ['beli', 'naik', 'jual'].forEach(k => (r[k] || []).forEach(x => { if (!x.band) x.band = x.harga < 1000 ? 'a' : x.harga < 5000 ? 'b' : 'c'; })); return r; }
