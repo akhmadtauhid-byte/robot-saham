@@ -265,6 +265,8 @@ details.card[open] summary::after{content:'\2212'}
         <label>Harga masuk<input id="kMasuk" type="text" inputmode="numeric" placeholder="mis. 1560"></label>
         <label>Batas rugi (stop)<input id="kStop" type="text" inputmode="numeric" placeholder="mis. 1440"></label>
       </div>
+      <label class="ck"><input type="checkbox" id="kTambah"> Modal di atas adalah uang tunai di luar posisi tersimpan (total modal = uang tunai + nilai Posisi saya)</label>
+      <p class="phint" id="kInfo"></p>
       <label class="ck"><input type="checkbox" id="kKecil"> Kecilkan posisi 50% (disarankan saat pasar lemah)</label>
       <div class="out" id="kOut">Isi harga masuk dan batas rugi, atau tekan "Hitung lot" pada kartu saham di tab Potensi beli.</div>
     </div>
@@ -520,7 +522,14 @@ $('#posList').addEventListener('click', async e => {
 const KUNCI_MD = 'ringkasan_modal'; let mdOnly = false; try { mdOnly = localStorage.getItem(KUNCI_MD) === '1'; } catch (e) {}
 let RAP = null, rapSedang = false;
 function hariIniIso() { const d = new Date(Date.now() + 7 * 3600000); return d.toISOString().slice(0, 10); }
-function modalRisk() { const c = angka($('#kModal').value), r = desimal($('#kRisk').value); return {cap: c > 0 ? c : 0, risk: r > 0 ? r : 2}; }
+function nilaiPosisi() { try { return POS ? POS.posisi.reduce((a, x) => a + x.e * x.lots * 100, 0) : 0; } catch (e) { return 0; } }
+function modalTotal() { const c = angka($('#kModal').value), t = $('#kTambah') && $('#kTambah').checked; return (c > 0 ? c : 0) + (t ? nilaiPosisi() : 0); }
+function modalRisk() { const c = modalTotal(), r = desimal($('#kRisk').value); return {cap: c > 0 ? c : 0, risk: r > 0 ? r : 2}; }
+function kInfoIsi() {
+  const el = $('#kInfo'); if (!el) return; const np = nilaiPosisi(), t = $('#kTambah').checked, tot = modalTotal();
+  el.textContent = !POS ? '' : !POS.posisi.length ? 'Belum ada posisi tersimpan di Posisi saya.'
+    : 'Nilai ' + POS.posisi.length + ' posisi di Posisi saya: Rp ' + ribu(np) + (t ? '. Total modal yang dipakai: Rp ' + ribu(tot) + '.' : '. Centang kotak di atas bila modal yang Anda isi belum termasuk nilai posisi ini.');
+}
 function posKontribusi(x) {
   const k = x.kep; let stop = k ? (k.stopBaru || k.stop) : x.stop, perk = false;
   if (!stop) { stop = x.e * 0.92; perk = true; }
@@ -598,7 +607,7 @@ function rapSpark(k) {
 }
 function rapIsi() {
   const el = $('#posRap'); if (!el) return;
-  if (!RAP) { el.innerHTML = ''; return; }
+  if (!RAP || !RAP.stat) { el.innerHTML = ''; return; }
   const s = RAP.stat;
   if (!s.n) { el.innerHTML = '<h5>Rapor saya</h5><div class="kosong">Belum ada transaksi tercatat. Setelah menjual saham, tekan <b>Sudah dijual</b> pada kartu posisi supaya hasilnya masuk rapor.</div>'; return; }
   const sg = v => (v >= 0 ? '+' : '-') + rp(Math.abs(v)), kls = v => v >= 0 ? 'up' : 'dn';
@@ -1004,8 +1013,9 @@ const angka = v => { v = String(v == null ? '' : v).trim().replace(/\./g, '').re
 const desimal = v => { const n = Number(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(n) ? n : NaN; };
 const ribu = n => Math.round(n).toLocaleString('id-ID');
 function kalHitung() {
-  const modal = angka($('#kModal').value), risk = desimal($('#kRisk').value), e = angka($('#kMasuk').value), st = angka($('#kStop').value), out = $('#kOut');
-  try { localStorage.setItem(KAL, JSON.stringify({m: $('#kModal').value, r: $('#kRisk').value})); } catch (x) {}
+  const modal = modalTotal(), risk = desimal($('#kRisk').value), e = angka($('#kMasuk').value), st = angka($('#kStop').value), out = $('#kOut');
+  kInfoIsi();
+  try { localStorage.setItem(KAL, JSON.stringify({m: $('#kModal').value, r: $('#kRisk').value, t: $('#kTambah').checked ? 1 : 0})); } catch (x) {}
   if (!(modal > 0) || !(risk > 0)) { out.textContent = 'Isi modal dan risiko per transaksi (disarankan 1 sampai 2%).'; return; }
   if (risk > 5) { out.innerHTML = '<span style="color:var(--jual)">Risiko di atas 5% per transaksi terlalu besar. Mulailah dari 1 sampai 2%.</span>'; return; }
   if (!(e > 0) || !(st > 0)) { out.textContent = 'Isi harga masuk dan batas rugi, atau tekan "Hitung lot" pada kartu saham di tab Potensi beli.'; return; }
@@ -1032,7 +1042,8 @@ function kalHitung() {
 }
 ['kModal', 'kRisk', 'kMasuk', 'kStop'].forEach(i => $('#' + i).addEventListener('input', kalHitung));
 $('#kKecil').addEventListener('change', kalHitung);
-try { const k = JSON.parse(localStorage.getItem(KAL) || 'null'); if (k) { if (k.m) $('#kModal').value = k.m; if (k.r) $('#kRisk').value = k.r; } } catch (e) {}
+$('#kTambah').addEventListener('change', () => { kalHitung(); if (data) { mdRender(); if (tab === 'pos') { posIsi(); pHint(); } else if (tab === 'beli') render(); } });
+try { const k = JSON.parse(localStorage.getItem(KAL) || 'null'); if (k) { if (k.m) $('#kModal').value = k.m; if (k.r) $('#kRisk').value = k.r; if (k.t) $('#kTambah').checked = true; } } catch (e) {}
 function tambahTombolHitung(arr) {
   if (tab !== 'beli' && !(tab === 'gain' && (subG === 'swing' || subG === 'harian'))) return;
   document.querySelectorAll('#daftar .item').forEach(it => {
