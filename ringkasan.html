@@ -497,18 +497,19 @@ function scPlanIsi() {
     const L = scLevel(x.e, x.tp, x.sl, 0), q = x.lot * 100, fB = x.e * q * 0.0015;
     const rugi = x.e * q - L.sl * q + fB + L.sl * q * 0.0025, untung = L.tp * q - x.e * q - fB - L.tp * q * 0.0025;
     const hariBeli = new Date(x.tgl + 'T00:00:00Z').getUTCDay(), batas = batasWaktu(x.jam, hariBeli);
+    const lv = SCP_LIVE[x.k], now = x.now > 0 ? x.now : (lv ? lv.p : 0), srcNow = x.now > 0 ? 'diisi manual' : (lv ? 'harga berjalan' + (lv.t ? ' ' + lv.t + ' WIB' : '') + ', tertunda 15 sampai 20 menit' : '');
     let st = 'TAHAN', kls = 'ok', ket;
     const lewatHari = x.tgl < n.tgl, sisa = batas - n.mnt;
     if (lewatHari) { st = 'JUAL / UBAH RENCANA'; kls = 'bd'; ket = 'Posisi ini sudah menginap. Scalping tidak dibawa menginap: jual, atau ubah sadar menjadi swing dengan batas rugi baru.'; }
-    else if (x.now > 0 && x.now >= L.tp) { st = 'JUAL, TARGET TERCAPAI'; kls = 'ok'; ket = 'Harga sudah mencapai target. Ambil untung.'; }
-    else if (x.now > 0 && x.now <= L.sl) { st = 'JUAL, KENA BATAS RUGI'; kls = 'bd'; ket = 'Harga menyentuh batas rugi. Keluar sesuai rencana, jangan menunggu.'; }
+    else if (now > 0 && now >= L.tp) { st = 'JUAL, TARGET TERCAPAI'; kls = 'ok'; ket = 'Harga sudah mencapai target. Ambil untung.'; }
+    else if (now > 0 && now <= L.sl) { st = 'JUAL, KENA BATAS RUGI'; kls = 'bd'; ket = 'Harga menyentuh batas rugi. Keluar sesuai rencana, jangan menunggu.'; }
     else if (sisa <= 0) { st = 'JUAL, WAKTU HABIS'; kls = 'bd'; ket = 'Batas waktu lewat. Keluar sekarang, berapa pun hasilnya, supaya tidak menginap.'; }
-    else if (x.now > 0 && x.now >= L.impas + (L.tp - L.impas) * 0.4) { st = 'NAIKKAN STOP'; kls = 'wr'; ket = 'Sudah cukup untung. Geser batas rugi ke ' + rp(L.impas) + ' (impas setelah biaya) supaya tidak berbalik rugi.'; }
+    else if (now > 0 && now >= L.impas + (L.tp - L.impas) * 0.4) { st = 'NAIKKAN STOP'; kls = 'wr'; ket = 'Sudah cukup untung. Geser batas rugi ke ' + rp(L.impas) + ' (impas setelah biaya) supaya tidak berbalik rugi.'; }
     else if (sisa <= 15) { st = 'HAMPIR HABIS'; kls = 'wr'; ket = 'Sisa waktu ' + sisa + ' menit. Siapkan penjualan.'; }
     else ket = 'Sisa waktu sekitar ' + (n.mnt < 540 || n.mnt > 949 ? 'sampai sesi dibuka' : sisa + ' menit') + '.';
     return '<div class="plan"><div class="ph"><b>' + esc(x.k) + '</b><span>' + x.lot + ' lot @ ' + rp(x.e) + '</span><span class="st ' + kls + '">' + st + '</span></div>' +
-      '<div class="pl">Target jual <b>' + rp(L.tp) + '</b> (+' + idn(L.tpPct, 1) + '%), untung bersih sekitar <b>' + rp(untung) + '</b><br>Batas rugi <b>' + rp(L.sl) + '</b> (-' + idn(L.slPct, 1) + '%), rugi maksimum sekitar <b>' + rp(rugi) + '</b> setelah biaya<br>Impas setelah biaya di <b>' + rp(L.impas) + '</b><br>Jual paling lambat <b>' + jamStr(batas) + ' WIB</b>' + (x.tgl !== n.tgl ? ' (' + esc(x.tgl) + ')' : '') + '<br>' + esc(ket) + '</div>' +
-      '<div class="g2" style="align-items:end"><label style="margin:0">Harga sekarang (opsional)<input class="scNow" data-i="' + i + '" type="text" inputmode="numeric" value="' + (x.now || '') + '" placeholder="isi untuk cek status"></label><div class="pact"><button type="button" data-sp="hapus" data-i="' + i + '">Hapus rencana</button></div></div></div>';
+      '<div class="pl">Target jual <b>' + rp(L.tp) + '</b> (+' + idn(L.tpPct, 1) + '%), untung bersih sekitar <b>' + rp(untung) + '</b><br>Batas rugi <b>' + rp(L.sl) + '</b> (-' + idn(L.slPct, 1) + '%), rugi maksimum sekitar <b>' + rp(rugi) + '</b> setelah biaya<br>Impas setelah biaya di <b>' + rp(L.impas) + '</b><br>Jual paling lambat <b>' + jamStr(batas) + ' WIB</b>' + (x.tgl !== n.tgl ? ' (' + esc(x.tgl) + ')' : '') + '<br>' + esc(ket) + (now > 0 ? '<br>Harga dipakai: <b>' + rp(now) + '</b> (' + srcNow + ')' : '') + '</div>' +
+      '<div class="g2" style="align-items:end"><label style="margin:0">Harga sekarang (opsional)<input class="scNow" data-i="' + i + '" type="text" inputmode="numeric" value="' + (x.now || '') + '" placeholder="kosong = pakai harga berjalan"></label><div class="pact"><button type="button" data-sp="hapus" data-i="' + i + '">Hapus rencana</button></div></div></div>';
   }).join('');
 }
 $('#bSc').onclick = () => {
@@ -538,7 +539,7 @@ function scTampil() {
     const lot = x.harga * 100, mm = x.mm, ok = R ? (R.sisaModal >= lot) : null, acu = scLevel(x.harga, null, null, x.tg);
     return '<div class="scit"><div class="sch"><b>' + esc(x.k) + '</b>' + (x.sy ? '<span class="chip">Syariah</span>' : '') + (x.ak ? '<span class="chip">Aktif hari ini</span>' : '') + '<span class="hg">Rp ' + rp(x.harga).replace(/^Rp\s*/, '') + '</span></div>' +
       '<div class="scg"><div>Transaksi rata-rata<b>Rp ' + idn(x.nv, 0) + ' miliar/hari</b></div><div>Rentang harian<b>' + idn(x.rg, 1) + '%</b></div><div>Target wajar per transaksi<b>sekitar ' + idn(x.tg, 1) + '%</b></div><div>Ruang dibanding biaya<b>' + idn(x.rs, 1) + ' kali</b></div></div>' +
-      '<div class="pl" style="font-size:12.5px;color:var(--ink2);margin:4px 0">Acuan dari harga terakhir: target jual <b>' + rp(acu.tp) + '</b> (+' + idn(acu.tpPct, 1) + '%), batas rugi <b>' + rp(acu.sl) + '</b> (-' + idn(acu.slPct, 1) + '%), jual paling lambat <b>15.40 WIB</b> hari yang sama.</div>' +
+      '<div class="pl" style="font-size:12.5px;color:var(--ink2);margin:4px 0">Acuan dari <b>' + (x._live ? 'harga berjalan, tertunda 15 sampai 20 menit' : 'harga penutupan ' + esc(tglPendek(data.ringkasan.tgl))) + '</b> (' + rp(x.harga) + '), bisa berbeda dari harga di sekuritas: target jual ' + rp(acu.tp) + ' (+' + idn(acu.tpPct, 1) + '%), batas rugi ' + rp(acu.sl) + ' (-' + idn(acu.slPct, 1) + '%). <b>Untuk transaksi nyata, hitung dari harga beli Anda di kartu Rencana keluar di bawah.</b> Jual paling lambat 15.40 WIB hari yang sama.</div>' +
       '<div class="lotsaran ' + (ok === false ? 'no' : ok ? 'ok' : 'mute') + '">1 lot = ' + rp(lot) + (ok === null ? '. Isi modal di Kalkulator posisi untuk melihat apakah terjangkau.' : ok ? ', terjangkau dengan sisa modal Anda.' : ', belum terjangkau dengan sisa modal Anda (' + rp(R.sisaModal) + ').') + '</div></div>';
   };
   box.innerHTML = '<b>Saham layak dipantau untuk scalping</b>' +
@@ -1040,9 +1041,11 @@ function kartuLive(x, lama) {
   const sw = it.querySelector('.sw');
   if (sw) { const tmp = document.createElement('div'); tmp.innerHTML = spark(x); const baru = tmp.querySelector('.sw'); if (baru) { const cap = sw.nextElementSibling, capBaru = tmp.querySelector('.sub'); if (cap && cap.classList.contains('sub') && capBaru) cap.innerHTML = capBaru.innerHTML; sw.replaceWith(baru); pindaiGrafik(); } }
 }
+let ubah2 = false;
+const SCP_LIVE = {};
 function terapkanLive(j) {
   const r = data && data.ringkasan; if (!r || !j) return;
-  const semua = [].concat(r.beli || [], r.naik || [], r.jual || []), cocok = semua.filter(x => j.h && j.h[x.k] && j.h[x.k].p > 0).length;
+  const semua = [].concat(r.beli || [], r.naik || [], r.jual || [], (r.scalp && r.scalp.daftar) || []), cocok = semua.filter(x => j.h && j.h[x.k] && j.h[x.k].p > 0).length;
   if (!cocok) { try { console.warn('harga berjalan kosong', j); } catch (e) {} statusLive('Harga berjalan belum tersedia · mencoba lagi otomatis', false); return; }
   statusLive(j.buka ? 'Harga berjalan · ' + cocok + '/' + semua.length + ' saham · pembaruan ' + ((j.t || '').slice(11) || '-') + ' WIB' + (j.segar ? ' · memperbarui…' : '') : 'Pasar tutup · harga terakhir' + (j.t ? ' (' + j.t + ' WIB)' : ''), !!j.buka);
   let ubah = false;
@@ -1057,6 +1060,12 @@ function terapkanLive(j) {
     const pertama = !x._live; x._live = 1; ubah = true;
     if (Math.round(lama) !== Math.round(L.p) || pertama) kartuLive(x, lama);
   }));
+  if (r.scalp && r.scalp.daftar) r.scalp.daftar.forEach(x => {
+    const L = j.h && j.h[x.k]; if (!L || !(L.p > 0)) return;
+    x.harga = L.p; x._live = 1; SCP_LIVE[x.k] = {p: L.p, t: (L.t || '').slice(11, 16)}; ubah2 = true;
+  });
+  if (r.beli) [].concat(r.beli, r.naik || [], r.jual || []).forEach(x => { const L = j.h && j.h[x.k]; if (L && L.p > 0) SCP_LIVE[x.k] = {p: L.p, t: (L.t || '').slice(11, 16)}; });
+  if (tab === 'scalp') { scTampil(); }
   if (ubah) tickerIsi(r);
   if (j.rt) { if (data._rt == null) data._rt = j.rt; else if (j.rt !== data._rt) { data._rt = j.rt; muat(); } }
 }
