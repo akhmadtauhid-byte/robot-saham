@@ -1297,8 +1297,9 @@ function renderAdmin(j){
         <button class="seg" data-ad="buatAkun">Buat akun</button>
       </div>
     </div>
-    <div class="row" style="margin-top:10px"><button class="seg" data-ad="segarSemua">Perbarui data pasar semua saham</button><button class="seg" data-ad="muat">Muat ulang daftar</button><button class="seg" data-ad="ringBangun">Bangun ulang ringkasan</button></div>
-    <div class="note" id="adStat" style="margin-top:6px"></div>`;
+    <div class="row" style="margin-top:10px"><button class="seg" data-ad="segarSemua">Perbarui data pasar semua saham</button><button class="seg" data-ad="muat">Muat ulang daftar</button><button class="seg" data-ad="ringBangun">Bangun ulang ringkasan</button><button class="seg" data-ad="scalp">Daftar layak scalping</button></div>
+    <div class="note" id="adStat" style="margin-top:6px"></div>
+    <div id="adScalp" style="margin-top:8px"></div>`;
 }
 let adTarget = null;
 // Tautan WhatsApp berisi akun + kata sandi sementara. Bila nomor pengguna tersimpan, langsung ke nomor itu; bila tidak, WhatsApp membuka pilihan kontak.
@@ -1340,6 +1341,16 @@ $('#adminBody').addEventListener('click', async e => {
       const rek = [...document.querySelectorAll('.hgN')].map((el, i) => ({n: el.value, v: document.querySelectorAll('.hgV')[i].value}));
       await api('hargaSimpan', {h3: $('#hg3').value, h7: $('#hg7').value, h30: $('#hg30').value, rek});
       pesan('Harga & pembayaran disimpan. Halaman ringkasan memakai nilai baru saat dimuat ulang.'); return;
+    }
+    if (a === 'scalp') {
+      const j = await api('scalpAdmin'), tgt = $('#adScalp'); if (!tgt) return;
+      const bar = u => '<tr><td><b>' + esc(u.k) + '</b>' + (u.sy ? ' <span class="note">syariah</span>' : '') + (u.ak ? ' <span class="note">aktif</span>' : '') + '</td><td class="num">' + fmtP(u.harga) + '</td><td class="num">' + u.nv + '</td><td class="num">' + u.rg + '%</td><td class="num">' + u.tg + '%</td><td class="num">' + u.rs + '</td>' + (u.alasan && u.alasan.length ? '<td class="note">' + esc(u.alasan.join('; ')) + '</td>' : '') + '</tr>';
+      const kop = '<thead><tr><th>Saham</th><th class="num">Harga</th><th class="num">Transaksi (Rp M/hari)</th><th class="num">Rentang</th><th class="num">Target</th><th class="num">Rasio</th></tr></thead>';
+      tgt.innerHTML = '<div class="note">Syarat: transaksi minimal Rp' + j.amb.nilaiM + ' miliar/hari, rentang minimal ' + j.amb.rng + '%, harga minimal Rp' + j.amb.hargaMin + ', rasio ruang/biaya minimal ' + j.amb.rasio + '. ' + j.layak.length + ' dari ' + j.tot + ' saham lolos (' + j.dikecualikan + ' dikecualikan karena data meragukan). Pengguna paket Ringkasan melihat paling banyak 12 teratas di tab Scalping.</div>' +
+        '<div style="overflow-x:auto"><table>' + kop + '<tbody>' + (j.layak.length ? j.layak.map(bar).join('') : '<tr><td colspan="6" class="note">Belum ada yang lolos.</td></tr>') + '</tbody></table></div>' +
+        (j.hampir.length ? '<div class="note" style="margin-top:8px"><b>Hampir lolos</b> (gagal satu syarat):</div><div style="overflow-x:auto"><table>' + kop.replace('</tr>', '<th>Alasan</th></tr>') + '<tbody>' + j.hampir.map(bar).join('') + '</tbody></table></div>' : '') +
+        '<div class="note" style="margin-top:6px">Ambang diubah lewat Script Properties: SCALP_MIN_NILAI_M, SCALP_MIN_RANGE_PCT, SCALP_MIN_RASIO, SCALP_HARGA_MIN, SCALP_MAKS_TAMPIL.</div>';
+      pesan('Daftar scalping dimuat.'); return;
     }
     if (a === 'ringBangun') { const j = await api('ringkasanBangun'); pesan('Ringkasan diperbarui: ' + j.beli + ' potensi beli, ' + j.naik + ' potensi naik, ' + j.jual + ' potensi jual.'); return; }
     if (a === 'jadiAdmin' || a === 'cabutAdmin') {
