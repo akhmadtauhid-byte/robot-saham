@@ -66,6 +66,8 @@ button{font:inherit;cursor:pointer}
 .tab[data-t=scalp]{background:linear-gradient(135deg,#06b6d4,#0e7490)}
 .scit{border-top:1px solid var(--line);padding:10px 0}.scit:first-child{border-top:0}.sch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sch b{font-size:16px}.sch .hg{margin-left:auto;font-weight:700}
 .scg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12.5px;color:var(--ink2);margin:6px 0}.scg b{color:var(--ink);display:block;font-size:14px}
+.plan{border-top:1px solid var(--line);padding:10px 0}.plan .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plan .ph b{font-size:16px}.plan .st{margin-left:auto;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:999px}.st.ok{background:var(--belibg);color:var(--beli)}.st.wr{background:var(--warnbg);color:var(--warn)}.st.bd{background:rgba(239,68,68,.18);color:var(--jual)}
+.plan .pl{font-size:12.5px;line-height:1.6;color:var(--ink2);margin:6px 0}.plan .pl b{color:var(--ink)}
 .scw{font-size:12.5px;line-height:1.55;color:var(--ink2);background:var(--warnbg);border-radius:10px;padding:9px 11px;margin:0 0 8px}
 .pform{margin:0 0 4px}.pform .g2{margin-bottom:0}.pform .mini{font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.5}
 .pitem{border-top:1px solid var(--line);padding:14px 0 6px}.pitem:first-child{border-top:0}
@@ -237,6 +239,21 @@ details.card[open] summary::after{content:'\2212'}
     <div class="sybar" id="sybar" hidden><button class="sybtn" id="bSy" type="button">Syariah saja</button><p class="syinfo" id="syInfo"></p></div>
     <p class="tabinfo" id="tabInfo"></p>
     <div class="card" id="scBox" hidden></div>
+    <div class="card" id="scPlan" hidden>
+      <b>Rencana keluar scalping saya</b>
+      <p class="sub" style="margin:4px 0 10px">Masukkan saham yang baru Anda beli. Aplikasi menghitung target jual, batas rugi, rugi maksimum, dan <b>batas waktu jual</b>. Tersimpan di perangkat ini saja.</p>
+      <div class="g2">
+        <label>Kode saham<input id="sKode" type="text" maxlength="6" autocapitalize="characters" placeholder="mis. BRPT"></label>
+        <label>Harga beli<input id="sE" type="text" inputmode="numeric" placeholder="mis. 700"></label>
+        <label>Jumlah lot<input id="sLot" type="text" inputmode="numeric" value="1"></label>
+        <label>Jam beli (WIB)<input id="sJam" type="time"></label>
+        <label>Target jual (%)<input id="sTp" type="text" inputmode="decimal" placeholder="otomatis"></label>
+        <label>Batas rugi (%)<input id="sSl" type="text" inputmode="decimal" placeholder="otomatis"></label>
+      </div>
+      <button class="btn" id="bSc" type="button">Simpan rencana</button>
+      <p class="err" id="eSc"></p>
+      <div id="scPlanList"></div>
+    </div>
     <div class="card" id="posBox" hidden>
       <b>Posisi saya: masih tahan atau sudah waktunya jual?</b>
       <p class="sub" style="margin:4px 0 10px">Catat saham yang sudah Anda beli. Robot menilai ulang setiap hari dan memberi saran: tahan, naikkan stop, jual sebagian, amankan untung, atau jual.</p>
@@ -287,6 +304,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Isi modal dan risiko per transaksi di Kalkulator posisi (bagian bawah). Tiap kartu Potensi beli lalu menampilkan saran jumlah lot dari modal, jarak ke stop, dan sisa jatah risiko Anda. Tombol <b>Terjangkau modal saja</b> menyembunyikan kartu yang belum bisa dibeli minimal 1 lot. Tab Posisi saya menjumlahkan modal terpakai dan risiko terbuka semua posisi, dengan batas risiko total sekitar tiga kali risiko per transaksi (minimal 6% modal) dan anjuran maksimal 3 saham untuk modal sampai Rp20 juta. Angkanya acuan disiplin, bukan jaminan.</p>
         <h4>Rapor saya</h4>
         <p>Saat saham sudah Anda jual, tekan <b>Sudah dijual</b> pada kartu posisi, isi harga dan tanggal jual. Hasilnya dihitung bersih setelah biaya, lalu masuk ke rapor: tingkat menang, rata-rata untung dan rugi, faktor untung, dan kurva hasil. Rapor baru bermakna setelah sedikitnya 20 sampai 30 transaksi.</p>
+        <h4>Rencana keluar scalping</h4>
+        <p>Di tab Scalping, isi saham yang baru Anda beli. Aplikasi menghitung target jual, batas rugi, rugi maksimum setelah biaya, dan batas waktu jual (90 menit pasar buka, paling lambat 15.40 WIB). Isi Harga sekarang untuk melihat status: tahan, naikkan stop, atau jual. Rencana tersimpan di perangkat ini saja dan tidak mengirim apa pun otomatis.</p>
         <h4>Tab Scalping</h4>
         <p>Berisi saham yang cukup ramai (transaksi besar), cukup bergerak, dan tidak terlalu rugi oleh biaya jual-beli. Ini saringan dari data harian, bukan sinyal beli. Untuk scalping sungguhan, cek antrean bid dan ask di aplikasi sekuritas, pasang stop yang ketat, dan jangan membawa posisi menginap.</p>
         <h4>Split dan suspensi</h4>
@@ -448,17 +467,78 @@ function render() {
 }
 let POS = null, posMuatSedang = false;
 const VONIS = {'WASPADA, AMANKAN SEBAGIAN': 'warn', 'JUAL': 'bad', 'JUAL SEBAGIAN': 'warn', 'AMANKAN UNTUNG': 'warn', 'TAHAN, NAIKKAN STOP': 'good', 'TAHAN': 'good'};
+/* Rencana keluar scalping: target, batas rugi, rugi maksimum, batas waktu jual (disimpan di perangkat) */
+const KUNCI_SCP = 'ringkasan_scp';
+function fraksi(h) { return h < 200 ? 1 : h < 500 ? 2 : h < 2000 ? 5 : h < 5000 ? 10 : 25; }
+function scLevel(e, tpP, slP, tgSaran) {
+  const t = tgSaran > 0 ? Math.min(2, Math.max(1, tgSaran)) : 1.2;
+  const tp = tpP > 0 ? tpP : t, sl = slP > 0 ? slP : Math.round(tp * 0.6 * 10) / 10;
+  const f = h => fraksi(h), up = v => Math.ceil(v / f(v)) * f(v), dn = v => Math.floor(v / f(v)) * f(v);
+  const impas = up(e * 1.0015 / 0.9975);
+  return {tp: up(e * (1 + tp / 100)), sl: dn(e * (1 - sl / 100)), tpPct: tp, slPct: sl, impas: impas};
+}
+function wibSekarang() { const w = new Date(Date.now() + 7 * 3600e3); return {tgl: w.toISOString().slice(0, 10), mnt: w.getUTCHours() * 60 + w.getUTCMinutes(), hari: w.getUTCDay()}; }
+// menit mulai-selesai sesi: Senin-Kamis 09.00-12.00 dan 13.30-15.49, Jumat 09.00-11.30 dan 14.00-15.49
+function sesiHari(hari) { return hari === 5 ? [[540, 690], [840, 949]] : [[540, 720], [810, 949]]; }
+function batasWaktu(mulai, hari) {
+  let sisa = 90, t = Math.max(mulai, 540); const S = sesiHari(hari);
+  for (const [a, b] of S) { if (t >= b) continue; if (t < a) t = a; const pakai = Math.min(sisa, b - t); t += pakai; sisa -= pakai; if (sisa <= 0) break; }
+  return Math.min(sisa > 0 ? 940 : t, 940);
+}
+const jamStr = m => String(Math.floor(m / 60)).padStart(2, '0') + '.' + String(m % 60).padStart(2, '0');
+function scpBaca() { try { const a = JSON.parse(localStorage.getItem(KUNCI_SCP) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function scpTulis(a) { try { localStorage.setItem(KUNCI_SCP, JSON.stringify(a.slice(0, 12))); } catch (e) {} }
+function scPlanIsi() {
+  const el = $('#scPlanList'); if (!el) return;
+  const a = scpBaca(), n = wibSekarang();
+  if (!$('#sJam').value) { $('#sJam').value = jamStr(n.mnt).replace('.', ':'); }
+  if (!a.length) { el.innerHTML = '<div class="kosong">Belum ada rencana. Isi form di atas setelah Anda membeli.</div>'; return; }
+  el.innerHTML = a.map((x, i) => {
+    const L = scLevel(x.e, x.tp, x.sl, 0), q = x.lot * 100, fB = x.e * q * 0.0015;
+    const rugi = x.e * q - L.sl * q + fB + L.sl * q * 0.0025, untung = L.tp * q - x.e * q - fB - L.tp * q * 0.0025;
+    const hariBeli = new Date(x.tgl + 'T00:00:00Z').getUTCDay(), batas = batasWaktu(x.jam, hariBeli);
+    let st = 'TAHAN', kls = 'ok', ket;
+    const lewatHari = x.tgl < n.tgl, sisa = batas - n.mnt;
+    if (lewatHari) { st = 'JUAL / UBAH RENCANA'; kls = 'bd'; ket = 'Posisi ini sudah menginap. Scalping tidak dibawa menginap: jual, atau ubah sadar menjadi swing dengan batas rugi baru.'; }
+    else if (x.now > 0 && x.now >= L.tp) { st = 'JUAL, TARGET TERCAPAI'; kls = 'ok'; ket = 'Harga sudah mencapai target. Ambil untung.'; }
+    else if (x.now > 0 && x.now <= L.sl) { st = 'JUAL, KENA BATAS RUGI'; kls = 'bd'; ket = 'Harga menyentuh batas rugi. Keluar sesuai rencana, jangan menunggu.'; }
+    else if (sisa <= 0) { st = 'JUAL, WAKTU HABIS'; kls = 'bd'; ket = 'Batas waktu lewat. Keluar sekarang, berapa pun hasilnya, supaya tidak menginap.'; }
+    else if (x.now > 0 && x.now >= L.impas + (L.tp - L.impas) * 0.4) { st = 'NAIKKAN STOP'; kls = 'wr'; ket = 'Sudah cukup untung. Geser batas rugi ke ' + rp(L.impas) + ' (impas setelah biaya) supaya tidak berbalik rugi.'; }
+    else if (sisa <= 15) { st = 'HAMPIR HABIS'; kls = 'wr'; ket = 'Sisa waktu ' + sisa + ' menit. Siapkan penjualan.'; }
+    else ket = 'Sisa waktu sekitar ' + (n.mnt < 540 || n.mnt > 949 ? 'sampai sesi dibuka' : sisa + ' menit') + '.';
+    return '<div class="plan"><div class="ph"><b>' + esc(x.k) + '</b><span>' + x.lot + ' lot @ ' + rp(x.e) + '</span><span class="st ' + kls + '">' + st + '</span></div>' +
+      '<div class="pl">Target jual <b>' + rp(L.tp) + '</b> (+' + idn(L.tpPct, 1) + '%), untung bersih sekitar <b>' + rp(untung) + '</b><br>Batas rugi <b>' + rp(L.sl) + '</b> (-' + idn(L.slPct, 1) + '%), rugi maksimum sekitar <b>' + rp(rugi) + '</b> setelah biaya<br>Impas setelah biaya di <b>' + rp(L.impas) + '</b><br>Jual paling lambat <b>' + jamStr(batas) + ' WIB</b>' + (x.tgl !== n.tgl ? ' (' + esc(x.tgl) + ')' : '') + '<br>' + esc(ket) + '</div>' +
+      '<div class="g2" style="align-items:end"><label style="margin:0">Harga sekarang (opsional)<input class="scNow" data-i="' + i + '" type="text" inputmode="numeric" value="' + (x.now || '') + '" placeholder="isi untuk cek status"></label><div class="pact"><button type="button" data-sp="hapus" data-i="' + i + '">Hapus rencana</button></div></div></div>';
+  }).join('');
+}
+$('#bSc').onclick = () => {
+  const k = $('#sKode').value.trim().toUpperCase(), e = angka($('#sE').value), lot = angka($('#sLot').value), jam = $('#sJam').value, tp = desimal($('#sTp').value), sl = desimal($('#sSl').value), err = $('#eSc');
+  if (!/^[A-Z0-9]{2,6}$/.test(k) || !(e > 0) || !(lot >= 1) || !jam) { err.textContent = 'Isi kode, harga beli, jumlah lot, dan jam beli dengan benar.'; return; }
+  if ((tp && (tp < 0.3 || tp > 10)) || (sl && (sl < 0.3 || sl > 5))) { err.textContent = 'Target 0,3 sampai 10%, batas rugi 0,3 sampai 5%.'; return; }
+  err.textContent = '';
+  const [h, m] = jam.split(':').map(Number), a = scpBaca().filter(x => x.k !== k);
+  const saran = ((data && data.ringkasan && data.ringkasan.scalp && data.ringkasan.scalp.daftar) || []).find(y => y.k === k);
+  const L0 = scLevel(e, tp || 0, sl || 0, saran ? saran.tg : 0);
+  a.unshift({k: k, e: e, lot: Math.floor(lot), jam: h * 60 + m, tgl: wibSekarang().tgl, tp: L0.tpPct, sl: L0.slPct, now: 0});
+  scpTulis(a); $('#sKode').value = ''; $('#sE').value = ''; $('#sTp').value = ''; $('#sSl').value = ''; scPlanIsi();
+};
+$('#scPlanList').addEventListener('input', ev => { const i = ev.target.closest('.scNow'); if (!i) return; const a = scpBaca(), x = a[Number(i.dataset.i)]; if (!x) return; x.now = Math.round(angka(i.value)) || 0; scpTulis(a); });
+$('#scPlanList').addEventListener('change', () => setTimeout(scPlanIsi, 0));
+$('#scPlanList').addEventListener('click', ev => { const b = ev.target.closest('[data-sp=hapus]'); if (!b) return; const a = scpBaca(); a.splice(Number(b.dataset.i), 1); scpTulis(a); scPlanIsi(); });
+setInterval(() => { if (tab === 'scalp' && !document.hidden && !document.activeElement.classList.contains('scNow')) scPlanIsi(); }, 30000);
 function scTampil() {
-  const on = tab === 'scalp', box = $('#scBox'); box.hidden = !on;
+  const on = tab === 'scalp', box = $('#scBox'); box.hidden = !on; $('#scPlan').hidden = !on;
   if (!on) return;
+  scPlanIsi();
   $('#subG').hidden = true; $('#bands').hidden = true; $('#tabInfo').textContent = '';
   const S = data.ringkasan.scalp, SYF = x => syOnly ? !!x.sy : !x.ex;
   if (!S) { box.innerHTML = '<div class="kosong">Daftar scalping belum tersedia. Muncul setelah ringkasan berikutnya diperbarui.</div>'; return; }
   const arr = (S.daftar || []).filter(SYF), mr = modalRisk(), R = mr.cap ? posRingkas() : null;
   const kartu = x => {
-    const lot = x.harga * 100, mm = x.mm, ok = R ? (R.sisaModal >= lot) : null;
+    const lot = x.harga * 100, mm = x.mm, ok = R ? (R.sisaModal >= lot) : null, acu = scLevel(x.harga, null, null, x.tg);
     return '<div class="scit"><div class="sch"><b>' + esc(x.k) + '</b>' + (x.sy ? '<span class="chip">Syariah</span>' : '') + (x.ak ? '<span class="chip">Aktif hari ini</span>' : '') + '<span class="hg">Rp ' + rp(x.harga).replace(/^Rp\s*/, '') + '</span></div>' +
       '<div class="scg"><div>Transaksi rata-rata<b>Rp ' + idn(x.nv, 0) + ' miliar/hari</b></div><div>Rentang harian<b>' + idn(x.rg, 1) + '%</b></div><div>Target wajar per transaksi<b>sekitar ' + idn(x.tg, 1) + '%</b></div><div>Ruang dibanding biaya<b>' + idn(x.rs, 1) + ' kali</b></div></div>' +
+      '<div class="pl" style="font-size:12.5px;color:var(--ink2);margin:4px 0">Acuan dari harga terakhir: target jual <b>' + rp(acu.tp) + '</b> (+' + idn(acu.tpPct, 1) + '%), batas rugi <b>' + rp(acu.sl) + '</b> (-' + idn(acu.slPct, 1) + '%), jual paling lambat <b>15.40 WIB</b> hari yang sama.</div>' +
       '<div class="lotsaran ' + (ok === false ? 'no' : ok ? 'ok' : 'mute') + '">1 lot = ' + rp(lot) + (ok === null ? '. Isi modal di Kalkulator posisi untuk melihat apakah terjangkau.' : ok ? ', terjangkau dengan sisa modal Anda.' : ', belum terjangkau dengan sisa modal Anda (' + rp(R.sisaModal) + ').') + '</div></div>';
   };
   box.innerHTML = '<b>Saham layak dipantau untuk scalping</b>' +
