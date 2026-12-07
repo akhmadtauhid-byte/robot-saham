@@ -62,7 +62,11 @@ button{font:inherit;cursor:pointer}
 .syinfo{font-size:11.5px;color:var(--muted);flex-basis:100%;margin:0}
 .sbn{display:block;font-size:14px;font-weight:700;margin-top:1px;color:var(--ink)}.sb.on .sbn{color:var(--warn)}
 .tab[data-t=pos]{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
-.tabs.t5 .tab{font-size:11px;padding:10px 2px}.tabs.t5 .tab b{font-size:19px}
+.tabs.t5 .tab{font-size:11px;padding:10px 2px}.tabs.t5 .tab b{font-size:19px}.tabs.t6{gap:5px}.tabs.t6 .tab{font-size:9.5px;padding:9px 1px}.tabs.t6 .tab b{font-size:17px}
+.tab[data-t=scalp]{background:linear-gradient(135deg,#06b6d4,#0e7490)}
+.scit{border-top:1px solid var(--line);padding:10px 0}.scit:first-child{border-top:0}.sch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sch b{font-size:16px}.sch .hg{margin-left:auto;font-weight:700}
+.scg{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12.5px;color:var(--ink2);margin:6px 0}.scg b{color:var(--ink);display:block;font-size:14px}
+.scw{font-size:12.5px;line-height:1.55;color:var(--ink2);background:var(--warnbg);border-radius:10px;padding:9px 11px;margin:0 0 8px}
 .pform{margin:0 0 4px}.pform .g2{margin-bottom:0}.pform .mini{font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.5}
 .pitem{border-top:1px solid var(--line);padding:14px 0 6px}.pitem:first-child{border-top:0}
 .phd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -215,11 +219,12 @@ details.card[open] summary::after{content:'\2212'}
     <div class="tick" id="tick" hidden><div class="trk" id="trk"></div></div>
     <div class="livebar" id="liveBar" hidden><span class="dt"></span><span id="liveTx"></span></div>
     <div class="fresh" id="segar" hidden></div>
-    <div class="tabs t5" id="tabs">
+    <div class="tabs t6" id="tabs">
       <button class="tab on" data-t="beli">Potensi beli<b id="nBeli">0</b></button>
       <button class="tab" data-t="naik">Potensi naik<b id="nNaik">0</b></button>
       <button class="tab" data-t="jual">Potensi jual<b id="nJual">0</b></button>
       <button class="tab" data-t="gain">Top Gainer<b id="nGain">0</b></button>
+      <button class="tab" data-t="scalp">Scalping<b id="nScalp">0</b></button>
       <button class="tab" data-t="pos">Posisi saya<b id="nPos">-</b></button>
     </div>
     <div class="sub2" id="subG" hidden>
@@ -231,6 +236,7 @@ details.card[open] summary::after{content:'\2212'}
     <div class="mdbar" id="mdbar" hidden><button class="sybtn" id="bMd" type="button">Terjangkau modal saja</button><p class="syinfo" id="mdInfo"></p></div>
     <div class="sybar" id="sybar" hidden><button class="sybtn" id="bSy" type="button">Syariah saja</button><p class="syinfo" id="syInfo"></p></div>
     <p class="tabinfo" id="tabInfo"></p>
+    <div class="card" id="scBox" hidden></div>
     <div class="card" id="posBox" hidden>
       <b>Posisi saya: masih tahan atau sudah waktunya jual?</b>
       <p class="sub" style="margin:4px 0 10px">Catat saham yang sudah Anda beli. Robot menilai ulang setiap hari dan memberi saran: tahan, naikkan stop, jual sebagian, amankan untung, atau jual.</p>
@@ -281,6 +287,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Isi modal dan risiko per transaksi di Kalkulator posisi (bagian bawah). Tiap kartu Potensi beli lalu menampilkan saran jumlah lot dari modal, jarak ke stop, dan sisa jatah risiko Anda. Tombol <b>Terjangkau modal saja</b> menyembunyikan kartu yang belum bisa dibeli minimal 1 lot. Tab Posisi saya menjumlahkan modal terpakai dan risiko terbuka semua posisi, dengan batas risiko total sekitar tiga kali risiko per transaksi (minimal 6% modal) dan anjuran maksimal 3 saham untuk modal sampai Rp20 juta. Angkanya acuan disiplin, bukan jaminan.</p>
         <h4>Rapor saya</h4>
         <p>Saat saham sudah Anda jual, tekan <b>Sudah dijual</b> pada kartu posisi, isi harga dan tanggal jual. Hasilnya dihitung bersih setelah biaya, lalu masuk ke rapor: tingkat menang, rata-rata untung dan rugi, faktor untung, dan kurva hasil. Rapor baru bermakna setelah sedikitnya 20 sampai 30 transaksi.</p>
+        <h4>Tab Scalping</h4>
+        <p>Berisi saham yang cukup ramai (transaksi besar), cukup bergerak, dan tidak terlalu rugi oleh biaya jual-beli. Ini saringan dari data harian, bukan sinyal beli. Untuk scalping sungguhan, cek antrean bid dan ask di aplikasi sekuritas, pasang stop yang ketat, dan jangan membawa posisi menginap.</p>
         <h4>Split dan suspensi</h4>
         <p>Bila saham di Posisi saya tiba-tiba berubah harga karena pemecahan saham, atau datanya berhenti karena diduga disuspensi, kartu menampilkan kotak peringatan beserta langkah yang disarankan. Untuk dugaan split atau data tidak wajar, penilaian dijeda supaya Anda tidak menerima saran jual palsu. Ini deteksi otomatis dari data harga, jadi pastikan lewat pengumuman BEI atau aplikasi broker Anda.</p>
         <h4>Kuat, biasa, pantau</h4>
@@ -416,6 +424,7 @@ function render() {
   $('#nBeli').textContent = hit('beli'); $('#nNaik').textContent = hit('naik'); $('#nJual').textContent = hit('jual');
   const G = r.gainer || null, gt = G ? ['swing', 'harian', 'hindari'].reduce((a, j) => a + (G[j] || []).filter(SYF).length, 0) : 0;
   $('#nGain').textContent = gt;
+  $('#nScalp').textContent = ((r.scalp && r.scalp.daftar) || []).filter(SYF).length;
   const NSB = {swing: 'Swing', harian: 'Kandidat besok', hindari: 'Hindari', terkuat: 'Naik tertinggi'};
   document.querySelectorAll('.sb').forEach(b => { b.innerHTML = NSB[b.dataset.s] + '<span class="sbn">' + ((G && G[b.dataset.s]) || []).filter(SYF).length + '</span>'; });
   const modeG = tab === 'gain';
@@ -423,7 +432,7 @@ function render() {
   document.querySelectorAll('.sb').forEach(b => b.classList.toggle('on', b.dataset.s === subG));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   document.querySelectorAll('.bd').forEach(b => b.classList.toggle('on', b.dataset.b === band));
-  let arr = modeG ? ((G && G[subG]) || []).filter(SYF) : (r[tab] || []).filter(x => (!band || x.band === band) && SYF(x));
+  let arr = modeG ? ((G && G[subG]) || []).filter(SYF) : (tab === 'scalp' ? [] : (r[tab] || [])).filter(x => (!band || x.band === band) && SYF(x));
   if (mdOnly && tab === 'beli') arr = arr.filter(x => { const l = lotSaran(x); return !l || l.lot >= 1; });
   mdRender();
   syRender(r);
@@ -439,11 +448,30 @@ function render() {
 }
 let POS = null, posMuatSedang = false;
 const VONIS = {'WASPADA, AMANKAN SEBAGIAN': 'warn', 'JUAL': 'bad', 'JUAL SEBAGIAN': 'warn', 'AMANKAN UNTUNG': 'warn', 'TAHAN, NAIKKAN STOP': 'good', 'TAHAN': 'good'};
+function scTampil() {
+  const on = tab === 'scalp', box = $('#scBox'); box.hidden = !on;
+  if (!on) return;
+  $('#subG').hidden = true; $('#bands').hidden = true; $('#tabInfo').textContent = '';
+  const S = data.ringkasan.scalp, SYF = x => syOnly ? !!x.sy : !x.ex;
+  if (!S) { box.innerHTML = '<div class="kosong">Daftar scalping belum tersedia. Muncul setelah ringkasan berikutnya diperbarui.</div>'; return; }
+  const arr = (S.daftar || []).filter(SYF), mr = modalRisk(), R = mr.cap ? posRingkas() : null;
+  const kartu = x => {
+    const lot = x.harga * 100, mm = x.mm, ok = R ? (R.sisaModal >= lot) : null;
+    return '<div class="scit"><div class="sch"><b>' + esc(x.k) + '</b>' + (x.sy ? '<span class="chip">Syariah</span>' : '') + (x.ak ? '<span class="chip">Aktif hari ini</span>' : '') + '<span class="hg">Rp ' + rp(x.harga).replace(/^Rp\s*/, '') + '</span></div>' +
+      '<div class="scg"><div>Transaksi rata-rata<b>Rp ' + idn(x.nv, 0) + ' miliar/hari</b></div><div>Rentang harian<b>' + idn(x.rg, 1) + '%</b></div><div>Target wajar per transaksi<b>sekitar ' + idn(x.tg, 1) + '%</b></div><div>Ruang dibanding biaya<b>' + idn(x.rs, 1) + ' kali</b></div></div>' +
+      '<div class="lotsaran ' + (ok === false ? 'no' : ok ? 'ok' : 'mute') + '">1 lot = ' + rp(lot) + (ok === null ? '. Isi modal di Kalkulator posisi untuk melihat apakah terjangkau.' : ok ? ', terjangkau dengan sisa modal Anda.' : ', belum terjangkau dengan sisa modal Anda (' + rp(R.sisaModal) + ').') + '</div></div>';
+  };
+  box.innerHTML = '<b>Saham layak dipantau untuk scalping</b>' +
+    '<p class="scw">Ini <b>saringan awal</b> dari data harian, bukan sinyal masuk atau keluar. Syaratnya: transaksi rata-rata minimal Rp' + idn(S.amb.nilaiM, 0) + ' miliar/hari, rentang harian minimal ' + idn(S.amb.rng, 1) + '%, dan fraksi harga serta biaya jual-beli tidak memakan target. Lihat antrean bid dan ask serta harga langsung di aplikasi sekuritas sebelum bertransaksi. Jangan bawa posisi scalping menginap. Dengan modal kecil, biaya jual-beli memakan porsi besar dari untung scalping.</p>' +
+    (arr.length ? arr.map(kartu).join('') : '<div class="kosong">' + (syOnly ? 'Tidak ada saham syariah yang lolos hari ini.' : 'Belum ada saham yang lolos saringan scalping hari ini.') + '</div>') +
+    '<p class="sub" style="margin:8px 0 0">' + S.n + ' dari ' + S.tot + ' saham yang dipindai memenuhi syarat.</p>';
+}
 function posTampil() {
   if (!POS && !posMuatSedang && data && !data._posTarik) { data._posTarik = 1; posMuat(); }   // muat jumlah posisi sejak awal
   const on = tab === 'pos';
   if (on && !RAP && !rapSedang) rapMuat();
-  $('#posBox').hidden = !on; $('#daftar').hidden = on;
+  scTampil();
+  $('#posBox').hidden = !on; $('#daftar').hidden = on || tab === 'scalp';
   if (!on) return;
   $('#subG').hidden = true; $('#bands').hidden = true; $('#sybar').hidden = true; $('#tabInfo').textContent = '';
   if (!POS && !posMuatSedang) posMuat();
