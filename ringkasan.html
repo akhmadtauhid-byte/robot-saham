@@ -69,6 +69,7 @@ button{font:inherit;cursor:pointer}
 .plan{border-top:1px solid var(--line);padding:10px 0}.plan .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plan .ph b{font-size:16px}.plan .st{margin-left:auto;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:999px}.st.ok{background:var(--belibg);color:var(--beli)}.st.wr{background:var(--warnbg);color:var(--warn)}.st.bd{background:rgba(239,68,68,.18);color:var(--jual)}
 .plan .pl{font-size:12.5px;line-height:1.6;color:var(--ink2);margin:6px 0}.plan .pl b{color:var(--ink)}
 .tvb{margin-top:8px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(6,182,212,.12);color:var(--acc);font-size:12.5px;font-weight:600}.tvbox{margin-top:8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1220}.tvbox iframe{display:block;width:100%;height:340px;border:0}.tvbox .tvn{font-size:11.5px;line-height:1.5;color:var(--muted);padding:6px 10px}.tvbox a{color:var(--acc)}
+.mk{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;margin:0 4px 4px 0;font-weight:600}.mk.g{background:var(--belibg);color:var(--beli)}.mk.b{background:var(--naikbg);color:var(--naik)}.mk.r{background:rgba(239,68,68,.18);color:var(--jual)}.mk.w{background:var(--warnbg);color:var(--warn)}.mk.n{background:rgba(255,255,255,.07);color:var(--ink2)}
 .scw{font-size:12.5px;line-height:1.55;color:var(--ink2);background:var(--warnbg);border-radius:10px;padding:9px 11px;margin:0 0 8px}
 .pform{margin:0 0 4px}.pform .g2{margin-bottom:0}.pform .mini{font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.5}
 .pitem{border-top:1px solid var(--line);padding:14px 0 6px}.pitem:first-child{border-top:0}
@@ -309,6 +310,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Di tab Scalping, isi saham yang baru Anda beli. Aplikasi menghitung target jual, batas rugi, rugi maksimum setelah biaya, dan batas waktu jual (90 menit pasar buka, paling lambat 15.40 WIB). Isi Harga sekarang untuk melihat status: tahan, naikkan stop, atau jual. Rencana tersimpan di perangkat ini saja dan tidak mengirim apa pun otomatis.</p>
         <h4>Grafik harian</h4>
         <p>Tiap kartu scalping dan rencana keluar punya tombol <b>Lihat grafik harian</b>. Grafik berasal dari TradingView dan, dalam versi tertanam, hanya berisi data akhir hari untuk saham IDX. Untuk grafik per menit, pakai tautan buka di situs TradingView atau grafik di aplikasi sekuritas Anda.</p>
+        <h4>Penanda di kartu scalping</h4>
+        <p>Tiap kartu scalping memiliki penanda: apakah saham itu juga masuk Potensi beli, Potensi naik, Potensi jual, atau Top Gainer, apakah harganya di atas rata-rata 20 hari, dan perubahan harga hari ini. Daftar diurutkan dengan saham yang penandanya mendukung di atas. Ini pembanding dari data harian, bukan sinyal masuk scalping.</p>
         <h4>Tab Scalping</h4>
         <p>Berisi saham yang cukup ramai (transaksi besar), cukup bergerak, dan tidak terlalu rugi oleh biaya jual-beli. Ini saringan dari data harian, bukan sinyal beli. Untuk scalping sungguhan, cek antrean bid dan ask di aplikasi sekuritas, pasang stop yang ketat, dan jangan membawa posisi menginap.</p>
         <h4>Split dan suspensi</h4>
@@ -532,6 +535,21 @@ $('#scPlanList').addEventListener('input', ev => { const i = ev.target.closest('
 $('#scPlanList').addEventListener('change', () => setTimeout(scPlanIsi, 0));
 $('#scPlanList').addEventListener('click', ev => { const b = ev.target.closest('[data-sp=hapus]'); if (!b) return; const a = scpBaca(); a.splice(Number(b.dataset.i), 1); scpTulis(a); scPlanIsi(true); });
 setInterval(() => { if (tab === 'scalp' && !document.hidden && !document.activeElement.classList.contains('scNow')) scPlanIsi(); }, 30000);
+/* Penanda silang: kaitkan saham scalping dengan daftar lain di Ringkasan dan tren hariannya */
+function scPenanda(x) {
+  const r = data.ringkasan, ada = (arr, k) => (arr || []).some(y => y.k === k && !y.ex), G = r.gainer || {}, m = [];
+  let skor = 0;
+  if (ada(r.beli, x.k)) { m.push(['g', 'Juga Potensi beli']); skor += 3; }
+  if (ada(r.naik, x.k)) { m.push(['b', 'Juga Potensi naik']); skor += 2; }
+  if (ada(r.jual, x.k)) { m.push(['r', 'Juga Potensi jual']); skor -= 3; }
+  if (ada(G.swing, x.k)) { m.push(['g', 'Top Gainer: Swing']); skor += 1; }
+  if (ada(G.harian, x.k)) { m.push(['w', 'Top Gainer: Kandidat besok']); }
+  if (ada(G.hindari, x.k)) { m.push(['r', 'Top Gainer: Hindari']); skor -= 2; }
+  if (x.t20 === 1) { m.push(['n', 'Di atas rata-rata 20 hari']); skor += 1; } else if (x.t20 === 0) { m.push(['w', 'Di bawah rata-rata 20 hari, tren lemah']); skor -= 1; }
+  if (typeof x.ch === 'number') m.push([x.ch >= 0 ? 'n' : 'w', (x.ch >= 0 ? 'Naik ' : 'Turun ') + idn(Math.abs(x.ch), 1) + '% hari ini']);
+  return {m: m, skor: skor};
+}
+function scPenandaHtml(p) { return p.m.length ? '<div style="margin:6px 0 2px">' + p.m.map(t => '<span class="mk ' + t[0] + '">' + esc(t[1]) + '</span>').join('') + '</div>' : ''; }
 /* Grafik harian dari TradingView (widget tertanam hanya data akhir hari untuk IDX). Dimuat hanya saat tombol ditekan. */
 function tvUrl(k) { return 'https://s.tradingview.com/widgetembed/?symbol=' + encodeURIComponent('IDX:' + k) + '&interval=D&theme=dark&style=1&locale=id&timezone=Asia%2FJakarta&hide_side_toolbar=1&hide_top_toolbar=0&allow_symbol_change=0&withdateranges=0&saveimage=0&studies=%5B%22Volume%40tv-basicstudies%22%5D'; }
 function tvTombol(k) { return '<button type="button" class="tvb" data-tv="' + esc(k) + '">Lihat grafik harian</button><div class="tvwrap" data-tvw="' + esc(k) + '"></div>'; }
@@ -550,18 +568,19 @@ function scTampil() {
   if (box.firstChild && tvBuka('#scBox')) return;   // grafik sedang dibuka: tahan penyegaran kartu
   const S = data.ringkasan.scalp, SYF = x => syOnly ? !!x.sy : !x.ex;
   if (!S) { box.innerHTML = '<div class="kosong">Daftar scalping belum tersedia. Muncul setelah ringkasan berikutnya diperbarui.</div>'; return; }
-  const arr = (S.daftar || []).filter(SYF), mr = modalRisk(), R = mr.cap ? posRingkas() : null;
-  const kartu = x => {
+  const arr = (S.daftar || []).filter(SYF).map((x, i) => ({x: x, p: scPenanda(x), i: i})).sort((a, b) => (b.p.skor - a.p.skor) || (a.i - b.i)), mr = modalRisk(), R = mr.cap ? posRingkas() : null;
+  const kartu = (o) => {
+    const x = o.x, pn = o.p;
     const lot = x.harga * 100, mm = x.mm, ok = R ? (R.sisaModal >= lot) : null, acu = scLevel(x.harga, null, null, x.tg);
     return '<div class="scit"><div class="sch"><b>' + esc(x.k) + '</b>' + (x.sy ? '<span class="chip">Syariah</span>' : '') + (x.ak ? '<span class="chip">Aktif hari ini</span>' : '') + '<span class="hg">Rp ' + rp(x.harga).replace(/^Rp\s*/, '') + '</span></div>' +
-      '<div class="scg"><div>Transaksi rata-rata<b>Rp ' + idn(x.nv, 0) + ' miliar/hari</b></div><div>Rentang harian<b>' + idn(x.rg, 1) + '%</b></div><div>Target wajar per transaksi<b>sekitar ' + idn(x.tg, 1) + '%</b></div><div>Ruang dibanding biaya<b>' + idn(x.rs, 1) + ' kali</b></div></div>' +
+      scPenandaHtml(pn) + '<div class="scg"><div>Transaksi rata-rata<b>Rp ' + idn(x.nv, 0) + ' miliar/hari</b></div><div>Rentang harian<b>' + idn(x.rg, 1) + '%</b></div><div>Target wajar per transaksi<b>sekitar ' + idn(x.tg, 1) + '%</b></div><div>Ruang dibanding biaya<b>' + idn(x.rs, 1) + ' kali</b></div></div>' +
       '<div class="pl" style="font-size:12.5px;color:var(--ink2);margin:4px 0">Acuan dari <b>' + (x._live ? 'harga berjalan, tertunda 15 sampai 20 menit' : 'harga penutupan ' + esc(tglPendek(data.ringkasan.tgl))) + '</b> (' + rp(x.harga) + '), bisa berbeda dari harga di sekuritas: target jual ' + rp(acu.tp) + ' (+' + idn(acu.tpPct, 1) + '%), batas rugi ' + rp(acu.sl) + ' (-' + idn(acu.slPct, 1) + '%). <b>Untuk transaksi nyata, hitung dari harga beli Anda di kartu Rencana keluar di bawah.</b> Jual paling lambat 15.40 WIB hari yang sama.</div>' +
       '<div class="lotsaran ' + (ok === false ? 'no' : ok ? 'ok' : 'mute') + '">1 lot = ' + rp(lot) + (ok === null ? '. Isi modal di Kalkulator posisi untuk melihat apakah terjangkau.' : ok ? ', terjangkau dengan sisa modal Anda.' : ', belum terjangkau dengan sisa modal Anda (' + rp(R.sisaModal) + ').') + '</div>' + tvTombol(x.k) + '</div>';
   };
   box.innerHTML = '<b>Saham layak dipantau untuk scalping</b>' +
     '<p class="scw">Ini <b>saringan awal</b> dari data harian, bukan sinyal masuk atau keluar. Syaratnya: transaksi rata-rata minimal Rp' + idn(S.amb.nilaiM, 0) + ' miliar/hari, rentang harian minimal ' + idn(S.amb.rng, 1) + '%, dan fraksi harga serta biaya jual-beli tidak memakan target. Lihat antrean bid dan ask serta harga langsung di aplikasi sekuritas sebelum bertransaksi. Jangan bawa posisi scalping menginap. Dengan modal kecil, biaya jual-beli memakan porsi besar dari untung scalping.</p>' +
     (arr.length ? arr.map(kartu).join('') : '<div class="kosong">' + (syOnly ? 'Tidak ada saham syariah yang lolos hari ini.' : 'Belum ada saham yang lolos saringan scalping hari ini.') + '</div>') +
-    '<p class="sub" style="margin:8px 0 0">' + S.n + ' dari ' + S.tot + ' saham yang dipindai memenuhi syarat.</p>';
+    '<p class="sub" style="margin:8px 0 0">' + S.n + ' dari ' + S.tot + ' saham yang dipindai memenuhi syarat. Urutan: saham yang juga lolos Potensi beli atau naik dan trennya mendukung di atas, yang juga Potensi jual atau tren lemah di bawah. Penanda hanya pembanding dari data harian, bukan sinyal masuk.</p>';
 }
 function posTampil() {
   if (!POS && !posMuatSedang && data && !data._posTarik) { data._posTarik = 1; posMuat(); }   // muat jumlah posisi sejak awal
