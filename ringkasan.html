@@ -307,8 +307,8 @@ details.card[open] summary::after{content:'\2212'}
         <p>Saat saham sudah Anda jual, tekan <b>Sudah dijual</b> pada kartu posisi, isi harga dan tanggal jual. Hasilnya dihitung bersih setelah biaya, lalu masuk ke rapor: tingkat menang, rata-rata untung dan rugi, faktor untung, dan kurva hasil. Rapor baru bermakna setelah sedikitnya 20 sampai 30 transaksi.</p>
         <h4>Rencana keluar scalping</h4>
         <p>Di tab Scalping, isi saham yang baru Anda beli. Aplikasi menghitung target jual, batas rugi, rugi maksimum setelah biaya, dan batas waktu jual (90 menit pasar buka, paling lambat 15.40 WIB). Isi Harga sekarang untuk melihat status: tahan, naikkan stop, atau jual. Rencana tersimpan di perangkat ini saja dan tidak mengirim apa pun otomatis.</p>
-        <h4>Grafik 5 menit</h4>
-        <p>Tiap kartu scalping dan rencana keluar punya tombol <b>Lihat grafik 5 menit</b>. Grafik berasal dari TradingView dan tertunda sekitar 15 menit untuk saham IDX, jadi bukan harga detik ini. Bila tidak tampil, pakai tautan buka di TradingView, atau lihat grafik di aplikasi sekuritas Anda.</p>
+        <h4>Grafik harian</h4>
+        <p>Tiap kartu scalping dan rencana keluar punya tombol <b>Lihat grafik harian</b>. Grafik berasal dari TradingView dan, dalam versi tertanam, hanya berisi data akhir hari untuk saham IDX. Untuk grafik per menit, pakai tautan buka di situs TradingView atau grafik di aplikasi sekuritas Anda.</p>
         <h4>Tab Scalping</h4>
         <p>Berisi saham yang cukup ramai (transaksi besar), cukup bergerak, dan tidak terlalu rugi oleh biaya jual-beli. Ini saringan dari data harian, bukan sinyal beli. Untuk scalping sungguhan, cek antrean bid dan ask di aplikasi sekuritas, pasang stop yang ketat, dan jangan membawa posisi menginap.</p>
         <h4>Split dan suspensi</h4>
@@ -532,14 +532,14 @@ $('#scPlanList').addEventListener('input', ev => { const i = ev.target.closest('
 $('#scPlanList').addEventListener('change', () => setTimeout(scPlanIsi, 0));
 $('#scPlanList').addEventListener('click', ev => { const b = ev.target.closest('[data-sp=hapus]'); if (!b) return; const a = scpBaca(); a.splice(Number(b.dataset.i), 1); scpTulis(a); scPlanIsi(true); });
 setInterval(() => { if (tab === 'scalp' && !document.hidden && !document.activeElement.classList.contains('scNow')) scPlanIsi(); }, 30000);
-/* Grafik intraday dari TradingView (widget gratis; saham IDX tertunda sekitar 15 menit). Dimuat hanya saat tombol ditekan. */
-function tvUrl(k) { return 'https://s.tradingview.com/widgetembed/?symbol=' + encodeURIComponent('IDX:' + k) + '&interval=5&theme=dark&style=1&locale=id&timezone=Asia%2FJakarta&hide_side_toolbar=1&hide_top_toolbar=0&allow_symbol_change=0&withdateranges=0&saveimage=0&studies=%5B%22Volume%40tv-basicstudies%22%5D'; }
-function tvTombol(k) { return '<button type="button" class="tvb" data-tv="' + esc(k) + '">Lihat grafik 5 menit</button><div class="tvwrap" data-tvw="' + esc(k) + '"></div>'; }
+/* Grafik harian dari TradingView (widget tertanam hanya data akhir hari untuk IDX). Dimuat hanya saat tombol ditekan. */
+function tvUrl(k) { return 'https://s.tradingview.com/widgetembed/?symbol=' + encodeURIComponent('IDX:' + k) + '&interval=D&theme=dark&style=1&locale=id&timezone=Asia%2FJakarta&hide_side_toolbar=1&hide_top_toolbar=0&allow_symbol_change=0&withdateranges=0&saveimage=0&studies=%5B%22Volume%40tv-basicstudies%22%5D'; }
+function tvTombol(k) { return '<button type="button" class="tvb" data-tv="' + esc(k) + '">Lihat grafik harian</button><div class="tvwrap" data-tvw="' + esc(k) + '"></div>'; }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('.tvb'); if (!b) return;
   const w = b.nextElementSibling, k = b.dataset.tv; if (!w || !k || !/^[A-Z0-9]{2,6}$/.test(k)) return;
-  if (w.firstChild) { w.innerHTML = ''; b.textContent = 'Lihat grafik 5 menit'; return; }
-  w.innerHTML = '<div class="tvbox"><iframe loading="lazy" title="Grafik ' + esc(k) + '" src="' + tvUrl(k) + '"></iframe><div class="tvn">Grafik 5 menit dari TradingView, tertunda sekitar 15 menit untuk saham IDX. Bila grafik tidak tampil, <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('IDX:' + k) + '" target="_blank" rel="noopener">buka di TradingView</a>. Untuk keputusan cepat, pakai harga di aplikasi sekuritas.</div></div>';
+  if (w.firstChild) { w.innerHTML = ''; b.textContent = 'Lihat grafik harian'; return; }
+  w.innerHTML = '<div class="tvbox"><iframe loading="lazy" title="Grafik ' + esc(k) + '" src="' + tvUrl(k) + '"></iframe><div class="tvn">Grafik harian dari TradingView (versi tertanam hanya menyediakan data akhir hari untuk saham IDX). Untuk grafik per menit, <a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('IDX:' + k) + '&interval=5" target="_blank" rel="noopener">buka di situs TradingView</a> atau pakai grafik di aplikasi sekuritas Anda, yang real-time.</div></div>';
   b.textContent = 'Tutup grafik';
 });
 function scTampil() {
